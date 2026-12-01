@@ -410,18 +410,20 @@ function renderBox(){
     }).join(""):'<div class="empty" style="margin-top:30px">No questions yet<br>Pick a Char above and ask something</div>');
   $("#bxQ").value=QDR;
 }
+// Char 多久后回答：在 prompts.js 设的最短和最长时间之间随机，偏早的更常见
+function boxDelay(){var L=PROMPTS.limits,a=L.boxReplyMinMin,b=Math.max(a,L.boxReplyMaxMin);return Math.round((a+(b-a)*Math.pow(Math.random(),2))*60000)}
 function bxSendQ(){
   var tx=$("#bxQ").value.trim();
   if(QBV.to==="All"){toast("Pick a Char first");return}
   if(!tx){toast("Type something first");return}
-  QBOX.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),to:QBV.to,from:"me",anon:QAN,q:tx,a:"",t:Date.now(),at:0});
+  QBOX.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),to:QBV.to,from:"me",anon:QAN,q:tx,a:"",t:Date.now(),at:0,due:Date.now()+boxDelay()});
   saveBox();QDR="";renderBox();toast("Sent");
 }
 function openQ(id){
   var q=null;QBOX.forEach(function(x){if(x.id===id)q=x});if(!q)return;QOPEN=id;
-  $("#sheet").innerHTML='<div class="grab"></div><div class="sh"><button class="cn" id="bxClose">Close</button><span class="ttl">Question</span><button class="go" id="bxSaveA">Save</button></div>'+
+  $("#sheet").innerHTML='<div class="grab"></div><div class="sh"><button class="cn" id="bxClose">Close</button><span class="ttl">Question</span><span></span></div>'+
     '<div class="card" style="margin-top:16px"><span class="mtag">'+esc(q.anon?"Anonymous":relName(q.from))+' → '+esc(relName(q.to))+'</span><div class="mmt" style="font-weight:700;display:block;-webkit-line-clamp:unset">'+esc(q.q)+'</div></div>'+
-    '<div class="card"><label>Answer as '+esc(relName(q.to))+'</label><textarea class="tall" id="bxA" maxlength="600" placeholder="以 TA 的口吻写回答…（接上 AI 后可以自动回答）">'+esc(q.a)+'</textarea></div>'+
+    '<div class="card">'+(q.a?'<label>'+esc(relName(q.to))+' answered</label><div class="mmt" style="font-weight:600;display:block;-webkit-line-clamp:unset">'+esc(q.a)+'</div>':'<div class="mmt" style="color:var(--sub);display:block;-webkit-line-clamp:unset">Waiting for '+esc(relName(q.to))+' to reply…</div>')+'</div>'+
     '<button class="ghost" id="bxDel">Delete Question</button>';
   $("#sheetWrap").hidden=false;
 }
@@ -438,7 +440,6 @@ $("#pgBox").addEventListener("input",function(e){if(e.target.id==="bxQ")QDR=e.ta
 $("#sheet").addEventListener("click",function(e){
   var t=e.target.closest("button");if(!t)return;
   if(t.id==="bxClose")closeSheet();
-  else if(t.id==="bxSaveA"){window.answerQuestion(QOPEN,$("#bxA").value);closeSheet();renderBox();toast("已保存")}
   else if(t.id==="bxDel"){
     if(!t.dataset.arm){t.dataset.arm="1";t.textContent="再点一次确认删除";t.style.color="#e5484d";return}
     QBOX=QBOX.filter(function(q){return q.id!==QOPEN});saveBox();closeSheet();renderBox();toast("已删除");

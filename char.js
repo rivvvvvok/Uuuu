@@ -498,6 +498,27 @@ function autoRun(c,kind){
     });
   });
 }
+// ---------- 匿名提问：Char 自己回答，时间随机 ----------
+function boxDue(now){
+  var hit=null;
+  QBOX.forEach(function(q){
+    if(q.a||hit)return;
+    if(!q.due){q.due=now+boxDelay();saveBox();return} // 旧的没回答的问题：补一个随机时间
+    if(q.due<=now&&cget(q.to))hit=q;
+  });
+  return hit;
+}
+function boxAnswer(q){
+  var c=cget(q.to),o=chsGet(c.id),lang=o.charLang||"the language this character normally uses",sys="";
+  try{sys=buildSystem(c,msgs(c.id).slice(-8))}catch(e){}
+  var ask=PROMPTS.boxAnswer(nick(c),q.q,q.anon?"":relName(q.from),lang);
+  return autoLLM(sys,ask,"（演示）你猜？").then(function(t){
+    t=autoClean(t,PROMPTS.limits.boxAnswerCut);if(!t)throw new Error("空回复");
+    window.answerQuestion(q.id,t);
+    if(!document.hidden)toast(nick(c)+" 回答了一个提问");
+    var pg=$("#pgBox");if(pg&&!pg.hidden)renderBox();
+  });
+}
 function autoTick(){
   if(AUTO.busy||!autoApiOk())return;
   var now=Date.now(),job=null;
@@ -509,7 +530,12 @@ function autoTick(){
     if(o.asOn&&now-(o.asAt||0)>=Math.max(1,parseInt(o.asMin)||60)*60000){job={c:c,k:"status"};return true}
     return false;
   });
-  if(!job)return;
+  if(!job){
+    // 没有动态 / 状态要发时，看有没有到点该回答的匿名提问
+    var bq=boxDue(now);
+    if(bq){AUTO.busy=true;boxAnswer(bq).catch(function(){bq.due=Date.now()+5*60000;saveBox()}).then(function(){AUTO.busy=false})}
+    return;
+  }
   AUTO.busy=true;
   var o=chsGet(job.c.id),key=job.k==="post"?"apAt":"asAt",gap=Math.max(1,parseInt(job.k==="post"?o.apMin:o.asMin)||60)*60000;
   autoRun(job.c,job.k).then(function(){o[key]=Date.now()})
