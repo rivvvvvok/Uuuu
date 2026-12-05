@@ -556,3 +556,23 @@ function openThought(){
   }
   setTimeout(next,600);
 })();
+
+
+// ---------- 点开大图 ----------
+// 聊天里的图片（你发的、Char 发的）、动态里的图、转发引用里的图：点一下看大图，再点一下（或点右上角 ✕）关闭。
+// 看大图时长按图片，可以用手机自带的“存储图像 / 拷贝”。
+function openLightbox(src){
+  var lb=document.getElementById("lb");
+  if(!lb){
+    lb=document.createElement("div");lb.id="lb";lb.innerHTML='<img alt=""><button class="lbx" aria-label="关闭">✕</button>';
+    document.body.appendChild(lb);
+    lb.addEventListener("click",function(){lb.classList.remove("show")});
+  }
+  lb.querySelector("img").src=src;lb.classList.add("show");
+}
+document.addEventListener("click",function(e){
+  var im=e.target.closest&&e.target.closest("#chScroll .b.img img, .pimgs img, .rpi");
+  if(!im||!im.getAttribute("src"))return;
+  if(typeof SEL!=="undefined"&&SEL.on)return; // 聊天多选时，点图是选择，不是看图
+  openLightbox(im.getAttribute("src"));
+});

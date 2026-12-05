@@ -41,6 +41,9 @@ window.PROMPTS={
     boxReplyMaxMin:180,          // 匿名提问：Char 最晚多少分钟内回答（时间在这两个数之间随机，偏早的更常见）
     boxAnswerMax:60,             // 匿名提问的回答，要求 AI 写多少字以内
     boxAnswerCut:200,            // 回答的硬上限
+    bgMaxUnreplied:2,            // Char 主动找你聊天：你一直没回的话，最多连续发几轮就先停
+    visionPostImgs:3,            // 你的一条动态里，最多识别几张图
+    visionPostCut:120,           // 动态里每张图的描述，放进提示词时最多带多少字
     visionMax:4,                 // 一次回复前，最多现场识别几张还没识别过的图片（取最新的）
     visionCut:200,               // 每张图的描述最多保留多少字（同时也会写进给识图模型的要求里）
     visionSide:768,              // 发给识图模型前，把图片缩到最长边多少像素（太大有些中转站会直接丢掉图片）
@@ -182,6 +185,8 @@ window.PROMPTS={
     return "[Moments]\n"+
       "- You can post to your own Moments feed. Do it only when the user asks you to, or when you really feel like sharing something. To post, write a separate message in exactly this form: [post: the text of your post]. The text inside is what appears in your feed, written the way you would really post it.\n"+
       "- You can repost one of the user's moments when the user asks. Write a separate message: [repost:#ID] your comment. The comment may be empty. The repost automatically @s the user. Only use the ID of a post marked (user) in the feed below.\n"+
+      "- You can like a moment when the user asks you to, or when you genuinely like it. Write a separate message: [like:#ID]. Use the ID of a post shown in the feed below.\n"+
+      "- You can comment on a moment when the user asks you to, or when you really have something to say. Write a separate message: [comment:#ID] your comment. Keep the comment short and casual, the way you would really comment.\n"+
       "- Never say these tags out loud and never explain them. A message that contains a tag should contain only the tag.\n"+
       "- The feed below is what you can see on Moments. You may mention things from it naturally if it fits the conversation, but do not recite it.\n"+
       PROMPTS.feed(lines,status);
@@ -280,6 +285,10 @@ window.PROMPTS={
     return "Someone sent you this question through the question box on your profile: \""+question+"\". "+
       (asker?"It was sent by "+asker+" (they chose to show their name). ":"The sender is anonymous, so you do not know who it is. ")+
       "Answer it the way a real person answers a question sticker: one or two short sentences, at most about "+L.boxAnswerMax+" characters, in your own voice and true to "+name+"'s character. You may joke, tease, dodge or answer honestly; no long explanations. Write in "+lang+". Output ONLY the answer.";
+  },
+  // Char 主动给你发消息（Background Chat）：这是附在聊天记录最后的一句提示
+  bgChat:function(name){
+    return "[Note] The user has not sent anything new. You decide to message them first, on your own initiative. Write what you would genuinely send at this moment, given the time, what you have been up to, and where your last conversation left off: a thought, something you noticed or did, a tease, a follow-up on something you talked about, or a small check-in. Keep it short and natural, usually one or two short messages. Do not open with a generic greeting like \"hey, are you there?\", do not point out that the user was silent unless "+name+" would, and stay fully in character.";
   },
   // 点气泡翻译
   translate:function(lang){

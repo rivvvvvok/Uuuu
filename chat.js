@@ -128,13 +128,14 @@ function buildSystem(c,list){
   ex.push((window.CONFIG&&CONFIG.prompts&&CONFIG.prompts.style)||PROMPTS.style);
   return s+"\n\n"+ex.join("\n\n");
 }
-function callAI(c,list){
+function callAI(c,list,note){
   var a=S.api;
   if((a.base||"").trim().toLowerCase()==="demo")return new Promise(function(r){setTimeout(function(){r("好呀\n这是演示模式的回复\n到 Settings 里填真实的 API，就能和我正式聊天了")},1200)});
   if(!a.base||!a.key||!a.model)return Promise.reject(new Error("请先在 Settings 里填写 Chat API"));
   var n=Math.max(2,parseInt(chsGet(c.id).mem)||parseInt(a.ctx)||30),hist=[],tp=parseFloat(a.temp);if(isNaN(tp))tp=0.8;
   var pT=0,gM=(PROMPTS.limits.gapMarkHours||0)*3600000;
   list.slice(-n).forEach(function(m){if(m.by==="sys")return;var role=m.by==="me"?"user":"assistant",l=hist[hist.length-1],mk=(pT&&gM&&m.t-pT>=gM)?PROMPTS.gapMark(m.t-pT)+"\n":"";pT=m.t;if(l&&l.role===role)l.content+="\n"+mk+qtx(m);else hist.push({role:role,content:mk+qtx(m)})});
+  if(note){var lh=hist[hist.length-1];if(lh&&lh.role==="user")lh.content+="\n\n"+note;else hist.push({role:"user",content:note})} // 主动发消息时，附在最后的提示
   var mt=parseInt(a.max)||1024,minT=PROMPTS.limits.cotMinTokens[cotMode(chsGet(c.id))];if(minT&&mt<minT)mt=minT; // 开了思维链就自动把字数上限拉高，免得思考没写完被截断
   var body={model:a.model,messages:[{role:"system",content:buildSystem(c,list)}].concat(hist),temperature:tp,max_tokens:mt};
   return fetch(apiUrl(a,"/chat/completions"),{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+a.key},body:JSON.stringify(body)})
@@ -170,6 +171,15 @@ function chatPostAct(c,a){
     if(window.addCharPost(c.id,a.text,[],""))return nick(c)+" 发布了一条动态："+a.text.slice(0,30)+(a.text.length>30?"…":"");
     return "";
   }
+  if(a.k==="like"||a.k==="comment"){
+    var tp=null;posts.forEach(function(x){if(x.id===a.pid)tp=x});
+    if(!tp||tp.by===c.id||!visibleTo(tp,c.id))return "";
+    var who2=tp.by==="me"?"你的":who(tp.by).name+" 的";
+    if(a.k==="like"){if(!window.charLike(c.id,tp.id))return "";try{refreshMoments()}catch(e){}return nick(c)+" 赞了"+who2+"一条动态"}
+    if(!window.charComment(c.id,tp.id,cutText(a.text,PROMPTS.limits.reactCut*2)))return "";
+    try{refreshMoments()}catch(e){}
+    return nick(c)+" 评论了"+who2+"一条动态："+cutText(a.text,20);
+  }
   var src=null;posts.forEach(function(x){if(x.id===a.pid&&x.by==="me")src=x});
   if(!src)return "";
   var o0=src.rp||{by:src.by,text:src.text,img:(src.imgs&&src.imgs[0])||""};
@@ -186,6 +196,41 @@ function shrinkForVision(url,side){
     var im=new Image();
     im.onload=function(){var s=Math.min(1,side/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.75))};
     im.onerror=function(){res(url)};im.src=url;
+  });
+}
+// 识别一张图（传图片地址），返回描述文字
+function describeUrl(url){
+  var v=S.vision;
+  if((v.base||"").trim().toLowerCase()==="demo")return Promise.resolve("（演示）一张图片");
+  if(String(url).indexOf("idb:img:")===0)return Promise.reject(new Error("这张图片还没加载好，稍后再试"));
+  return shrinkForVision(url,PROMPTS.limits.visionSide).then(function(u){
+    return fetch(apiUrl(v,"/chat/completions"),{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+v.key},body:JSON.stringify({model:v.model,max_tokens:500,messages:[{role:"user",content:[{type:"text",text:PROMPTS.visionAsk(PROMPTS.limits.visionLang)},{type:"image_url",image_url:{url:u}}]}]})});
+  }).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));return j})})
+    .then(function(j){
+      var t=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
+      t=String(t||"").replace(/<think>[\s\S]*?(<\/think>|$)/gi,"").trim();
+      if(!t)throw new Error("识图接口没有返回内容");
+      if(PROMPTS.limits.visionRefuse.test(t))throw new Error("识图模型没看到图片，它回复的是“"+t.slice(0,30)+"”");
+      return t.slice(0,PROMPTS.limits.visionCut);
+    });
+}
+// 你发的动态里的图：识别一次，存在动态上（imgDesc），之后 Char 看动态时就能“看到”
+// 这条动态里，还有哪些图（前几张）没有描述
+function postNeeds(p){
+  var n=Math.min((p.imgs||[]).length,PROMPTS.limits.visionPostImgs),out=[];
+  for(var i=0;i<n;i++)if(!(p.imgDesc&&String(p.imgDesc[i]||"").trim()))out.push(i);
+  return out;
+}
+// 你发的动态里的图：你手写了描述的，就按你写的；没写的，用识图 API 识别一次。结果存在动态上（imgDesc），之后 Char 看动态时就能“看到”
+function describePost(p){
+  var v=S.vision,need=postNeeds(p);
+  if(!need.length||!(v.base&&(v.base.trim().toLowerCase()==="demo"||(v.key&&v.model))))return Promise.resolve();
+  if(VFAIL["p"+p.id])return Promise.resolve();
+  VFAIL["p"+p.id]=1; // 防止同时重复识别；成功后有 imgDesc，不会再来
+  return Promise.all(need.map(function(i){return describeUrl(p.imgs[i]).catch(function(){return ""})})).then(function(ds){
+    var out=(p.imgDesc||[]).slice(),got=false;
+    need.forEach(function(i,k){if(ds[k]){out[i]=ds[k];got=true}});
+    if(got){p.imgDesc=out;delete VFAIL["p"+p.id];savePosts()}
   });
 }
 function describeImg(m){
@@ -207,24 +252,29 @@ function describeImg(m){
 function ensureVision(list,n){
   var v=S.vision;if(!(v.base&&(v.base.trim().toLowerCase()==="demo"||(v.key&&v.model))))return Promise.resolve();
   var todo=list.slice(-n).filter(function(m){return m.type==="img"&&m.by==="me"&&m.img&&!m.desc&&!VFAIL[m.id]}).slice(-PROMPTS.limits.visionMax);
-  if(!todo.length)return Promise.resolve();
-  return Promise.all(todo.map(function(m){return describeImg(m).catch(function(e){VFAIL[m.id]=1;toast("识图失败："+String(e.message||e).slice(0,60),3200)})}));
+  var pp=posts.filter(function(p){return p.by==="me"&&p.imgs&&p.imgs.length&&postNeeds(p).length&&!VFAIL["p"+p.id]}).slice(0,PROMPTS.limits.feedPosts);
+  if(!todo.length&&!pp.length)return Promise.resolve();
+  return Promise.all(todo.map(function(m){return describeImg(m).catch(function(e){VFAIL[m.id]=1;toast("识图失败："+String(e.message||e).slice(0,60),3200)})}).concat(pp.map(function(p){return describePost(p).catch(function(){})})));
 }
-function getReply(){
-  var id=CUR,c=cget(id),co=chsGet(id);
+// opts：{id:要回复的聊天, bg:true 表示 Char 主动找你, note:附加提示, quiet:出错不弹提示}；返回 Promise，出错时结果是 false
+var BGF={};
+function getReply(opts){
+  opts=opts||{};var id=opts.id||CUR,c=cget(id),co=chsGet(id);if(opts.bg)BGF[id]=1;
   if(THT[id]){delete THT[id];saveTHT();heartDot()}
-  if(co.busyOn){
+  if(co.busyOn&&!opts.id){
     var ls=(co.ar[co.arMode]||[]).filter(function(x){return x&&x.trim()});
     if(ls.length){busy=true;renderChat();updateSend();setTimeout(function(){reveal(id,[ls[Math.floor(Math.random()*ls.length)].trim()],0)},900);return}
   }
   busy=true;renderChat();updateSend();
-  ensureVision(msgs(id),Math.max(2,parseInt(chsGet(id).mem)||30)).then(function(){return callAI(c,msgs(id))}).then(function(text){
+  return ensureVision(msgs(id),Math.max(2,parseInt(chsGet(id).mem)||30)).then(function(){return callAI(c,msgs(id),opts.note)}).then(function(text){
     text=text.replace(/<think>[\s\S]*?(<\/think>|$)/gi,"");
     var tm=text.match(/\[thought:\s*([\s\S]*?)\]/i);if(tm&&chsGet(id).thoughts&&tm[1].trim())PTH[id]=tm[1].trim();
     text=text.replace(/\s*\[thought:[\s\S]*?\]\s*/ig,"\n");
     var acts=[];
     text=text.replace(/\[post:\s*([^\]]+)\]/ig,function(_,t){t=t.trim();if(t&&acts.length<2)acts.push({k:"post",text:t});return "\n"});
     text=text.replace(/\[repost:\s*#?([\w-]+)\s*\]([^\n\[]*)/ig,function(_,pid,cm){if(acts.length<2)acts.push({k:"repost",pid:pid,text:(cm||"").trim()});return "\n"});
+    text=text.replace(/\[like:\s*#?([\w-]+)\s*\]/ig,function(_,pid){if(acts.length<4)acts.push({k:"like",pid:pid});return "\n"});
+    text=text.replace(/\[comment:\s*#?([\w-]+)\s*\]([^\n\[]*)/ig,function(_,pid,cm){cm=(cm||"").trim();if(cm&&acts.length<4)acts.push({k:"comment",pid:pid,text:cm});return "\n"});
     var notes=[];acts.forEach(function(a){var n="";try{n=chatPostAct(c,a)}catch(e){}if(n)notes.push(n)});
     PACT[id]=notes.length?notes:null;
     var parts=text.split(/\n+/).map(function(x){return x.replace(/^\s*\[⏱[^\]]*\]\s*/,"").trim()}).filter(Boolean);
@@ -244,11 +294,11 @@ function getReply(){
     parts=parts.length?parts:["…"];var trs=[];
     parts=parts.map(function(x,i){var k=x.split(/\s*(?:\|\|\||｜｜｜)\s*/);if(k.length>1){trs[i]=k.slice(1).join(" ").trim();return k[0].trim()||"…"}return x});
     PTR[id]=trs;RB[id]=rb;if(hasX)applyXfer(id,dec||"accept",rb);reveal(id,parts,0);
-  }).catch(function(e){busy=false;if(CUR===id){renderChat(true);updateSend()}toast(String(e.message||e).slice(0,90),4500)});
+  }).catch(function(e){busy=false;BGF[id]=null;if(CUR===id){renderChat(true);updateSend()}if(!opts.quiet)toast(String(e.message||e).slice(0,90),4500);return false});
 }
 function reveal(id,parts,i){
   var last=i===parts.length-1;if(last){busy=false;setTimeout(function(){ltmCheck(id)},300);if(PTH[id]){THT[id]={text:PTH[id],t:Date.now(),saved:false,seen:false};delete PTH[id];saveTHT()}}
-  var nm=aiMsg(id,parts[i],i);if(PTR[id]&&PTR[id][i])nm.tr=PTR[id][i];if(last)PTR[id]=null;if(RB[id])nm.rb=RB[id];if(last)RB[id]=null;msgs(id).push(nm);saveChats();if(chsGet(id).trOpen){if(nm.tr)nm.trShow=true;else if(!nm.type)autoTr(id,nm)}
+  var nm=aiMsg(id,parts[i],i);if(PTR[id]&&PTR[id][i])nm.tr=PTR[id][i];if(last)PTR[id]=null;if(RB[id])nm.rb=RB[id];if(BGF[id])nm.bg=1;if(last){RB[id]=null;BGF[id]=null}msgs(id).push(nm);saveChats();if(chsGet(id).trOpen){if(nm.tr)nm.trShow=true;else if(!nm.type)autoTr(id,nm)}
   try{if(!(CUR===id&&!$("#pgChat").hidden))window.notifyMsg(id,nm.text)}catch(e){}
   if(CUR===id){renderChat();updateSend()}
   if(last&&PACT[id]){var ns=PACT[id];PACT[id]=null;ns.forEach(function(n){sysNote(id,n)})}

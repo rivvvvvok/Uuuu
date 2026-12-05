@@ -754,3 +754,16 @@ input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;di
 .genimg{width:200px;height:200px;max-width:100%;border-radius:20px;background:var(--fill);color:var(--sub);display:grid;place-items:center;font-size:13px;font-weight:700;text-align:center;padding:12px;box-sizing:border-box}
 .genimg:not(.fail){animation:genpulse 1.4s ease-in-out infinite}
 @keyframes genpulse{0%,100%{opacity:1}50%{opacity:.55}}
+
+/* 发动态时，每张图的手写描述 */
+.pdr{display:flex;align-items:center;gap:10px;padding:6px 0}
+.pdr+.pdr{border-top:1px solid var(--bg)}
+.pdr img{width:40px;height:40px;border-radius:10px;object-fit:cover;flex:none}
+.pdr input{flex:1;min-width:0;font-size:14px}
+
+/* 点开大图 */
+#lb{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s linear .2s}
+#lb.show{opacity:1;visibility:visible;transition:opacity .2s}
+#lb img{max-width:100%;max-height:100%;object-fit:contain;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#lb .lbx{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:18px;line-height:40px;text-align:center}
+.b.img img,.pimgs img{cursor:zoom-in}

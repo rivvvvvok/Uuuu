@@ -177,17 +177,19 @@ $("#pgMoments").onkeydown=function(e){if(e.key==="Enter"&&e.target.id==="cIn"){v
 
 // ---- 发布动态面板 ----
 function tile(id,ico,name,sub,cnt,wide){return '<button class="tile'+(wide?' wide':'')+'" data-tl="'+id+'">'+ico+'<span class="tx"><b>'+name+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+(cnt?'<span class="cnt">'+cnt+'</span>':'')+'</button>'}
-function openCompose(){D={text:"",imgs:[],loc:"",locOpen:false,mention:[],hide:[],vis:"Friends"};composeView();$("#sheetWrap").hidden=false;setTimeout(function(){var t=$("#pText");if(t)t.focus()},60)}
+function openCompose(){D={text:"",imgs:[],descs:[],loc:"",locOpen:false,mention:[],hide:[],vis:"Friends"};composeView();$("#sheetWrap").hidden=false;setTimeout(function(){var t=$("#pText");if(t)t.focus()},60)}
 function closeSheet(){$("#sheetWrap").hidden=true;$("#sheet").innerHTML=""}
 function canPost(){return !!(D.text.trim()||D.imgs.length)}
 function composeView(){
   $("#sheet").innerHTML='<div class="grab"></div><div class="sh"><button class="cn" id="shCancel">Cancel</button><span class="ttl">New Post</span><button class="go" id="shPost"'+(canPost()?'':' disabled')+'>Post</button></div>'+
    '<textarea id="pText" placeholder="Share something…">'+esc(D.text)+'</textarea>'+
    (D.imgs.length?'<div class="thumbs">'+D.imgs.map(function(s,i){return '<div class="th"><img src="'+s+'"><button class="x" data-rm="'+i+'">✕</button></div>'}).join("")+'</div>':'')+
+   (D.imgs.length?'<div class="card" style="margin:0 0 8px;max-height:26vh;overflow-y:auto"><label>Photo descriptions (optional)</label>'+D.imgs.map(function(s,i){return '<div class="pdr"><img src="'+s+'"><input data-pd="'+i+'" maxlength="120" placeholder="描述这张图，Char 会按你写的来理解" value="'+esc(D.descs[i]||"")+'"></div>'}).join("")+'</div>':'')+
    (D.locOpen?'<div class="card" style="margin:0 0 8px"><input id="pLoc" placeholder="输入地点" maxlength="40" value="'+esc(D.loc)+'"></div>':'')+
    '<div class="tiles">'+tile("photos",I.photo,"Photos","",D.imgs.length+"/9")+tile("loc",I.loc,"Location",D.loc)+
    tile("mention",I.at,"Mention",names(D.mention))+tile("vis",I.eye,"Visibility",D.vis)+tile("hide",I.hide,"Hide From",names(D.hide),"",true)+'</div>'+stCapHTML();
   $("#pText").oninput=function(){D.text=this.value;$("#shPost").disabled=!canPost()};
+  [].forEach.call(document.querySelectorAll("#sheet [data-pd]"),function(inp){inp.oninput=function(){D.descs[+this.dataset.pd]=this.value}});
   var pl=$("#pLoc");if(pl){pl.oninput=function(){D.loc=this.value};if(!D.loc)pl.focus()}
 }
 function pickerView(kind){
@@ -201,11 +203,13 @@ $("#sheet").onclick=function(e){
   if(t.id==="shCancel")return closeSheet();
   if(t.id==="pkDone")return composeView();
   if(t.dataset.pk){var arr=D[D.pk],i=arr.indexOf(t.dataset.pk);if(i>-1)arr.splice(i,1);else arr.push(t.dataset.pk);t.querySelector(".chk").classList.toggle("on");return}
-  if(t.dataset.rm){D.imgs.splice(+t.dataset.rm,1);return composeView()}
+  if(t.dataset.rm){D.imgs.splice(+t.dataset.rm,1);D.descs.splice(+t.dataset.rm,1);return composeView()}
   if(t.id==="shPost"){
     if(!canPost())return;
     var o={id:Date.now().toString(36),by:"me",text:D.text.trim(),imgs:D.imgs,loc:D.loc.trim(),mention:D.mention,hide:D.hide,vis:D.vis,t:Date.now(),likes:[],cmts:[]};
+    var ds=D.imgs.map(function(_,i){return String(D.descs[i]||"").trim()});if(ds.some(Boolean))o.imgDesc=ds; // 你手写的图片描述
     posts.unshift(o);if(!savePosts()){posts.shift();return}
+    try{if(window.describePost)describePost(o)}catch(e){}
     try{window.intOnMyPost(o)}catch(e){}
     closeSheet();momTab="posts";renderMoments();toast("已发布");return;
   }
@@ -215,7 +219,7 @@ $("#sheet").onclick=function(e){
     var inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.multiple=true;
     inp.onchange=function(){
       var fs=[].slice.call(inp.files).slice(0,9-D.imgs.length),left=fs.length;if(!left)return;
-      fs.forEach(function(f){shrink(f,800,false,function(d){D.imgs.push(d);if(--left===0)composeView()})});
+      fs.forEach(function(f){shrink(f,800,false,function(d){D.imgs.push(d);D.descs.push("");if(--left===0)composeView()})});
     };inp.click();
   }
   else if(tl==="loc"){D.locOpen=!D.locOpen;composeView()}
