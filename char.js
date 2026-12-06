@@ -348,7 +348,9 @@ function renderChSet(){
     var on=x.scope==="global"?o.wbOff.indexOf(x.id)<0:(x.chars||[]).indexOf(CUR)>-1;
     return '<div class="fl"><button class="srow" data-wb="'+x.id+'"><b>'+esc(x.title||"Untitled")+'</b><i class="sw'+(on?' on':'')+'"></i></button><div class="hint">'+(x.scope==="global"?"Global":"Local")+(x.on===false?" · 条目本身已关闭":"")+'</div></div>';
   }).join("");
-  $("#pgChset").innerHTML='<div class="chs"><div class="sTitle"><button class="circle" id="chsBack" aria-label="返回">'+BACK+'</button><h1>Chat Settings</h1></div>'+
+  $("#pgChset").innerHTML='<div class="chs"><div class="fcb"'+(c.bg?' style="background-image:url('+c.bg+')"':'')+'><button class="circle" id="chsBack" aria-label="返回">'+BACK+'</button></div>'+
+    '<div class="fca"><div class="avatar">'+(c.avatar?'<img src="'+c.avatar+'">':PERSON)+'</div></div>'+
+    '<div class="fcn"><b>'+esc(nick(c))+'</b><small>Chat Settings</small></div>'+
     '<div class="hint" style="margin:12px 4px 0">'+esc(nick(c))+' 的聊天设置，只对这位 Char 生效</div>'+
     '<div class="sgrp">Overview</div><div class="card"><div class="fl"><div class="srow"><b>Total messages</b><span class="v">'+total+'</span></div></div><div class="fl"><div class="srow"><b>Estimated tokens (this round)</b><span class="v">≈ '+estRound(c)+'</span></div><div class="hint">按当前设定的记忆深度估算：系统提示词 + 最近聊天记录，只含输入部分</div></div></div>'+
     '<div class="sgrp">Background Chat</div><div class="card">'+chT("bg","Message you on their own","开启后，Char 会按下面的间隔，自己主动给你发消息（话题根据时间、你们上次聊到哪里、它此刻的状态来定）")+chI("bgMin","Interval (minutes)","30",{num:1,sub:"设多少就隔多少分钟。只有 App 开着时才会计时；你一直没回的话，最多连续发 2 轮就先停，不会刷屏"})+'</div>'+

@@ -767,3 +767,7 @@ input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;di
 #lb img{max-width:100%;max-height:100%;object-fit:contain;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 #lb .lbx{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:18px;line-height:40px;text-align:center}
 .b.img img,.pimgs img{cursor:zoom-in}
+
+/* Chat Settings 页：顶部背景图 + 居中头像 + 名字（图片用的是 Char 资料里的背景和头像） */
+#pgChset{padding-top:0}
+#pgChset .fcn{margin-bottom:6px}
