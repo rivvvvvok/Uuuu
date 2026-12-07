@@ -768,6 +768,21 @@ input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;di
 #lb .lbx{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:18px;line-height:40px;text-align:center}
 .b.img img,.pimgs img{cursor:zoom-in}
 
-/* Chat Settings 页：顶部背景图 + 居中头像 + 名字（图片用的是 Char 资料里的背景和头像） */
-#pgChset{padding-top:0}
-#pgChset .fcn{margin-bottom:6px}
+
+/* Chat Settings 顶部卡片：和 Friends 里的 Char 卡片同一个样式；背景图上用白字 */
+#pgChset .banner .status{color:color-mix(in srgb,var(--text) 72%,transparent)}
+#pgChset .banner.img .name{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.5)}
+#pgChset .banner.img .status{color:rgba(255,255,255,.92);text-shadow:0 1px 8px rgba(0,0,0,.5)}
+/* 动态：点赞的人只显示头像（叠在一起） */
+.lks{display:flex;align-items:center;margin:8px 0 2px 8px}
+.lks .avatar{width:26px;height:26px;margin-left:-8px;border:2px solid var(--bg);box-sizing:border-box;flex:none}
+.lks .avatar:first-child{margin-left:0}
+.lks .more{margin-left:6px;font-size:12px;font-weight:700;color:var(--sub)}
+/* 动态：评论只显示头像 + 内容 */
+.cmts>div{display:flex;align-items:flex-start;gap:8px}
+.cmts .avatar{width:24px;height:24px;flex:none}
+.cmts .ct{flex:1;min-width:0;word-break:break-word;padding-top:2px}
+.cmts .rarr{color:var(--sub);font-size:13px;line-height:24px;margin:0 -2px}
+/* 消息免打扰：列表里的静音图标，未读数变灰 */
+.item .t svg.mute{width:14px;height:14px;margin-left:6px;vertical-align:-2px;color:var(--sub)}
+.bd.mute{background:var(--sub)}

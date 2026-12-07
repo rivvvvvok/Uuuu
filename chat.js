@@ -168,17 +168,17 @@ function resetXfers(id,removed){
 var PACT={};
 function chatPostAct(c,a){
   if(a.k==="post"){
-    if(window.addCharPost(c.id,a.text,[],""))return nick(c)+" 发布了一条动态："+a.text.slice(0,30)+(a.text.length>30?"…":"");
+    if(window.addCharPost(c.id,a.text,[],""))return nick(c)+" posted a moment: "+a.text.slice(0,30)+(a.text.length>30?"…":"");
     return "";
   }
   if(a.k==="like"||a.k==="comment"){
     var tp=null;posts.forEach(function(x){if(x.id===a.pid)tp=x});
     if(!tp||tp.by===c.id||!visibleTo(tp,c.id))return "";
-    var who2=tp.by==="me"?"你的":who(tp.by).name+" 的";
-    if(a.k==="like"){if(!window.charLike(c.id,tp.id))return "";try{refreshMoments()}catch(e){}return nick(c)+" 赞了"+who2+"一条动态"}
+    var who2=tp.by==="me"?"your":who(tp.by).name+"'s";
+    if(a.k==="like"){if(!window.charLike(c.id,tp.id))return "";try{refreshMoments()}catch(e){}return nick(c)+" liked "+who2+" moment"}
     if(!window.charComment(c.id,tp.id,cutText(a.text,PROMPTS.limits.reactCut*2)))return "";
     try{refreshMoments()}catch(e){}
-    return nick(c)+" 评论了"+who2+"一条动态："+cutText(a.text,20);
+    return nick(c)+" commented on "+who2+" moment: "+cutText(a.text,20);
   }
   var src=null;posts.forEach(function(x){if(x.id===a.pid&&x.by==="me")src=x});
   if(!src)return "";
@@ -186,7 +186,7 @@ function chatPostAct(c,a){
   posts.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),by:c.id,text:a.text,imgs:[],loc:"",mention:["me"],hide:[],vis:"Friends",t:Date.now(),likes:[],cmts:[],rp:{by:o0.by,text:o0.text||"",img:o0.img||""}});
   src.rps=(src.rps||0)+1;
   if(!savePosts()){posts.shift();src.rps--;return ""}
-  return nick(c)+" 转发了你的动态，并 @ 了你";
+  return nick(c)+" reposted your moment and mentioned you";
 }
 // ---------- 识图：把用户发的图片交给 Image Recognition 描述一遍，再把描述放进聊天记录发给聊天模型 ----------
 var VFAIL={};
@@ -299,7 +299,7 @@ function getReply(opts){
 function reveal(id,parts,i){
   var last=i===parts.length-1;if(last){busy=false;setTimeout(function(){ltmCheck(id)},300);if(PTH[id]){THT[id]={text:PTH[id],t:Date.now(),saved:false,seen:false};delete PTH[id];saveTHT()}}
   var nm=aiMsg(id,parts[i],i);if(PTR[id]&&PTR[id][i])nm.tr=PTR[id][i];if(last)PTR[id]=null;if(RB[id])nm.rb=RB[id];if(BGF[id])nm.bg=1;if(last){RB[id]=null;BGF[id]=null}msgs(id).push(nm);saveChats();if(chsGet(id).trOpen){if(nm.tr)nm.trShow=true;else if(!nm.type)autoTr(id,nm)}
-  try{if(!(CUR===id&&!$("#pgChat").hidden))window.notifyMsg(id,nm.text)}catch(e){}
+  try{if(!(CUR===id&&!$("#pgChat").hidden)&&!chsGet(id).dnd)window.notifyMsg(id,nm.text)}catch(e){}
   if(CUR===id){renderChat();updateSend()}
   if(last&&PACT[id]){var ns=PACT[id];PACT[id]=null;ns.forEach(function(n){sysNote(id,n)})}
   if(!last)setTimeout(function(){reveal(id,parts,i+1)},Math.min(1400,350+parts[i+1].length*30));

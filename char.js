@@ -240,7 +240,7 @@ function phSheet(k){
 // ---------- Chat Settings (per Char) ----------
 // getChatSettings(id): 供内置功能读取这位 Char 的聊天设置
 var CHS={};try{CHS=JSON.parse(store("chatset")||"{}")}catch(e){}
-var CHD={mem:150,bg:false,bgMin:30,bgAt:0,apOn:false,apMin:180,apAt:0,apImg:0,asOn:false,asMin:60,asAt:0,life:false,charTz:"",userTz:"",charRegion:"",userRegion:"",voice:false,voiceId:"",charLang:"",trLang:"",trOpen:false,aware:false,outMin:1,outMax:5,thoughts:false,wbOff:[],blocked:false,reactOn:true,vtMe:true,vtChar:true,chBg:"",cot:false,busyOn:false,arMode:"busy",ar:{busy:["","",""],focus:["","",""],sleep:["","",""]},emoFreq:"mid",voiceFreq:"low",imgOn:true,ltm:false,ltmEvery:90,ltmCap:500,ltmAt:0};
+var CHD={mem:150,bg:false,bgMin:30,bgAt:0,dnd:false,apOn:false,apMin:180,apAt:0,apImg:0,asOn:false,asMin:60,asAt:0,life:false,charTz:"",userTz:"",charRegion:"",userRegion:"",voice:false,voiceId:"",charLang:"",trLang:"",trOpen:false,aware:false,outMin:1,outMax:5,thoughts:false,wbOff:[],blocked:false,reactOn:true,vtMe:true,vtChar:true,chBg:"",cot:false,busyOn:false,arMode:"busy",ar:{busy:["","",""],focus:["","",""],sleep:["","",""]},emoFreq:"mid",voiceFreq:"low",imgOn:true,ltm:false,ltmEvery:90,ltmCap:500,ltmAt:0};
 function chsGet(id){var o=CHS[id]||(CHS[id]={});for(var k in CHD)if(o[k]===undefined)o[k]=(typeof CHD[k]==="object")?JSON.parse(JSON.stringify(CHD[k])):CHD[k];return o}
 function saveCHS(){try{localStorage.setItem("chatset",JSON.stringify(CHS));return true}catch(e){toast("存储空间不足");return false}}
 window.getChatSettings=function(id){return JSON.parse(JSON.stringify(chsGet(id)))};
@@ -260,6 +260,7 @@ function chsPrompt(id){
   if(o.emoFreq!=="off"&&SD.stickers.length){
     r.push(PROMPTS.stickers(SD.stickers.slice(0,PROMPTS.limits.stickerNames).map(function(x,ix){return stName(x,ix)}),o.emoFreq));
   }
+  if(o.dnd)r.push(PROMPTS.dnd());
   if(o.imgOn!==false&&imgOk())r.push(PROMPTS.sendImage());
   if(o.life){
     var trl=getTrail(id);
@@ -348,9 +349,8 @@ function renderChSet(){
     var on=x.scope==="global"?o.wbOff.indexOf(x.id)<0:(x.chars||[]).indexOf(CUR)>-1;
     return '<div class="fl"><button class="srow" data-wb="'+x.id+'"><b>'+esc(x.title||"Untitled")+'</b><i class="sw'+(on?' on':'')+'"></i></button><div class="hint">'+(x.scope==="global"?"Global":"Local")+(x.on===false?" · 条目本身已关闭":"")+'</div></div>';
   }).join("");
-  $("#pgChset").innerHTML='<div class="chs"><div class="fcb"'+(c.bg?' style="background-image:url('+c.bg+')"':'')+'><button class="circle" id="chsBack" aria-label="返回">'+BACK+'</button></div>'+
-    '<div class="fca"><div class="avatar">'+(c.avatar?'<img src="'+c.avatar+'">':PERSON)+'</div></div>'+
-    '<div class="fcn"><b>'+esc(nick(c))+'</b><small>Chat Settings</small></div>'+
+  $("#pgChset").innerHTML='<div class="chs"><div class="ctop"><button class="circle" id="chsBack" aria-label="返回">'+BACK+'</button></div>'+
+    '<div class="banner'+(c.bg?' img':'')+'" style="margin-top:16px'+(c.bg?';background-image:url('+c.bg+')':'')+'"><div class="bnTop"><div class="bnMe"><div class="bnAv"><div class="avatar">'+(c.avatar?'<img src="'+c.avatar+'">':PERSON)+'</div></div><div class="meinfo"><div class="name">'+esc(nick(c))+'</div><div class="status">Chat Settings</div></div></div></div></div>'+
     '<div class="hint" style="margin:12px 4px 0">'+esc(nick(c))+' 的聊天设置，只对这位 Char 生效</div>'+
     '<div class="sgrp">Overview</div><div class="card"><div class="fl"><div class="srow"><b>Total messages</b><span class="v">'+total+'</span></div></div><div class="fl"><div class="srow"><b>Estimated tokens (this round)</b><span class="v">≈ '+estRound(c)+'</span></div><div class="hint">按当前设定的记忆深度估算：系统提示词 + 最近聊天记录，只含输入部分</div></div></div>'+
     '<div class="sgrp">Background Chat</div><div class="card">'+chT("bg","Message you on their own","开启后，Char 会按下面的间隔，自己主动给你发消息（话题根据时间、你们上次聊到哪里、它此刻的状态来定）")+chI("bgMin","Interval (minutes)","30",{num:1,sub:"设多少就隔多少分钟。只有 App 开着时才会计时；你一直没回的话，最多连续发 2 轮就先停，不会刷屏"})+'</div>'+
@@ -371,7 +371,7 @@ function renderChSet(){
     '<div class="sgrp">World Book</div><div class="card">'+(wb||'<div class="empty" style="margin:6px 0">还没有世界书条目</div>')+'</div><div class="hint">开关表示这条设定是否挂载给这位 Char。Local 条目会加入或移出它的角色列表</div>'+
     '<div class="sgrp">Long-term Memory</div><div class="card">'+chT("ltm","Long-term memory","开启后，聊天累计到设定条数会自动总结成核心记忆，存进 Memory 页")+chI("ltmEvery","Trigger every (messages)","90",{num:1,sub:"每累计这么多条新消息，就总结一次，默认 90"})+chI("ltmCap","Core memory limit (characters)","500",{num:1,sub:"每次总结的字数上限，默认 500"})+'<div class="fl"><div class="srow"><b>Not summarized yet</b><span class="v">'+Math.max(0,total-Math.min(o.ltmAt||0,total))+' messages</span></div><button class="pillbtn" data-ca="sumnow" style="margin-top:12px">Summarize now</button><button class="pillbtn" data-ca="sumredo" style="margin-top:8px">Re-summarize last '+(Math.max(1,parseInt(o.ltmEvery)||90))+' messages</button><div class="hint">手动总结自上次总结以来的新聊天。删掉最新一条总结时进度会自动回退；也可以点第二个按钮，把最近这么多条重新标成未总结，再点 Summarize now</div></div></div>'+
     '<div class="sgrp">Chat Background</div><div class="card"><div class="fl"><button class="tile wide" data-ca="bgpick" style="width:100%">'+I.photo+'<span class="tx"><b>Choose image</b><small>'+(o.chBg?"已设置":"未设置，使用默认背景")+'</small></span></button>'+(o.chBg?'<button class="pillbtn" data-ca="bgrm" style="margin-top:10px">Remove background</button>':'')+'</div></div>'+
-    '<div class="sgrp">Manage</div><button class="pillbtn" data-ca="edit">Edit Contact</button><button class="pillbtn" data-ca="clear">Clear Chat</button><div class="card" style="margin-top:12px">'+chT("blocked","Block","拉黑后你无法给 Char 发消息；Char 仍能给你发消息，但每条旁边会带一个黑色感叹号")+'</div></div>';
+    '<div class="sgrp">Manage</div><button class="pillbtn" data-ca="edit">Edit Contact</button><button class="pillbtn" data-ca="clear">Clear Chat</button><div class="card" style="margin-top:12px">'+chT("dnd","Do not disturb","开启后，这位 Char 的新消息不会弹通知或横幅，聊天列表里会显示一个静音图标；Char 也会知道你给它开了免打扰")+'</div><div class="card" style="margin-top:12px">'+chT("blocked","Block","拉黑后你无法给 Char 发消息；Char 仍能给你发消息，但每条旁边会带一个黑色感叹号")+'</div></div>';
 }
 $("#pgChset").onclick=function(e){
   var b=e.target.closest("button");if(!b)return;
@@ -379,7 +379,8 @@ $("#pgChset").onclick=function(e){
   if(b.id==="chsBack"){go("chat");applyChatBg();renderChat(true);updateSend();return}
   if(b.dataset.sg){var pk=b.parentNode.dataset.sgk;o[pk]=b.dataset.sg;[].forEach.call(b.parentNode.children,function(x){x.classList.toggle("on",x===b)});saveCHS();return}
   if(b.dataset.bm){o.arMode=b.dataset.bm;saveCHS();$("#arBox").innerHTML=arHTML();return}
-  if(b.dataset.ct){var k=b.dataset.ct;o[k]=!o[k];if((k==="apOn"||k==="asOn")&&o[k])o[k==="apOn"?"apAt":"asAt"]=Date.now();b.querySelector(".sw").classList.toggle("on",o[k]);saveCHS();if(k==="blocked"){var bc=cget(CUR),bn=bc?nick(bc):"Char";sysNote(CUR,o[k]?"You blocked "+bn:"You unblocked "+bn);toast(o[k]?"Blocked":"Unblocked")}return}
+  if(b.dataset.ct){var k=b.dataset.ct;o[k]=!o[k];if((k==="apOn"||k==="asOn")&&o[k])o[k==="apOn"?"apAt":"asAt"]=Date.now();b.querySelector(".sw").classList.toggle("on",o[k]);saveCHS();if(k==="dnd"){var dc=cget(CUR),dn=dc?nick(dc):"Char";sysNote(CUR,o[k]?"You turned on Do Not Disturb for "+dn:"You turned off Do Not Disturb for "+dn);toast(o[k]?"Do Not Disturb on":"Do Not Disturb off")}
+    if(k==="blocked"){var bc=cget(CUR),bn=bc?nick(bc):"Char";sysNote(CUR,o[k]?"You blocked "+bn:"You unblocked "+bn);toast(o[k]?"Blocked":"Unblocked")}return}
   if(b.dataset.wb){
     var id=b.dataset.wb,x=null;WB.items.forEach(function(i){if(i.id===id)x=i});if(!x)return;
     var on;

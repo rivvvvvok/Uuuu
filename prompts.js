@@ -290,6 +290,10 @@ window.PROMPTS={
   bgChat:function(name){
     return "[Note] The user has not sent anything new. You decide to message them first, on your own initiative. Write what you would genuinely send at this moment, given the time, what you have been up to, and where your last conversation left off: a thought, something you noticed or did, a tease, a follow-up on something you talked about, or a small check-in. Keep it short and natural, usually one or two short messages. Do not open with a generic greeting like \"hey, are you there?\", do not point out that the user was silent unless "+name+" would, and stay fully in character.";
   },
+  // 用户给这个聊天开了消息免打扰
+  dnd:function(){
+    return "[Do Not Disturb]\n- The user has muted notifications for this chat. They will not get alerts when you message them, so they may read your messages late or not notice them for a while. You know this. React the way your character would (you might not care, tease them about it, or send things that can wait), and never treat a slow reply as being ignored.";
+  },
   // 点气泡翻译
   translate:function(lang){
     return "Translate the user's message into "+lang+". Output only the translation, with no explanations or quotation marks.";
