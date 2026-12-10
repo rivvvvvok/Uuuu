@@ -778,11 +778,10 @@ input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;di
 .lks .avatar{width:26px;height:26px;margin-left:-8px;border:2px solid var(--bg);box-sizing:border-box;flex:none}
 .lks .avatar:first-child{margin-left:0}
 .lks .more{margin-left:6px;font-size:12px;font-weight:700;color:var(--sub)}
-/* 动态：评论只显示头像 + 内容 */
-.cmts>div{display:flex;align-items:flex-start;gap:8px}
-.cmts .avatar{width:24px;height:24px;flex:none}
-.cmts .ct{flex:1;min-width:0;word-break:break-word;padding-top:2px}
-.cmts .rarr{color:var(--sub);font-size:13px;line-height:24px;margin:0 -2px}
 /* 消息免打扰：列表里的静音图标，未读数变灰 */
 .item .t svg.mute{width:14px;height:14px;margin-left:6px;vertical-align:-2px;color:var(--sub)}
 .bd.mute{background:var(--sub)}
+
+/* 聊天列表：置顶图标；长按时不要弹系统的选择菜单 */
+.item .t svg.pin{width:14px;height:14px;margin-left:6px;vertical-align:-2px;color:var(--sub)}
+#list .item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

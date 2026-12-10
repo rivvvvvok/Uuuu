@@ -44,6 +44,8 @@ window.PROMPTS={
     bgMaxUnreplied:2,            // Char 主动找你聊天：你一直没回的话，最多连续发几轮就先停
     visionPostImgs:3,            // 你的一条动态里，最多识别几张图
     visionPostCut:120,           // 动态里每张图的描述，放进提示词时最多带多少字
+    diaryMax:200,                // Char 自己写的 Mood Diary：要求 AI 写多少字以内（可以更短，长短看性格和事件）
+    diaryCut:320,                // 日记的硬上限
     visionMax:4,                 // 一次回复前，最多现场识别几张还没识别过的图片（取最新的）
     visionCut:200,               // 每张图的描述最多保留多少字（同时也会写进给识图模型的要求里）
     visionSide:768,              // 发给识图模型前，把图片缩到最长边多少像素（太大有些中转站会直接丢掉图片）
@@ -293,6 +295,13 @@ window.PROMPTS={
   // 用户给这个聊天开了消息免打扰
   dnd:function(){
     return "[Do Not Disturb]\n- The user has muted notifications for this chat. They will not get alerts when you message them, so they may read your messages late or not notice them for a while. You know this. React the way your character would (you might not care, tease them about it, or send things that can wait), and never treat a slow reply as being ignored.";
+  },
+  // Char 自己写 Mood Diary：recent 是它最近写过的几篇（避免重复）
+  autoDiary:function(name,date,lang,recent){
+    var L=PROMPTS.limits;
+    return "Write "+name+"'s private mood diary entry for today ("+date+"), in the first person, as if jotting it in a notebook. Base it on your current situation, your mood, and what has happened lately between you and the user (recent chats, memories, anything you did today). Length: at most about "+L.diaryMax+" characters. It can be as short as a line or two when there is little to say, and longer only when something really happened; let your personality and the events decide. Plain text only: no title, no date line, no hashtags, no markdown. "+
+      (recent&&recent.length?"Do not repeat or closely paraphrase these recent entries: "+recent.join(" | ")+". ":"")+
+      "Write it in "+lang+". Output ONLY the entry text, nothing else.";
   },
   // 点气泡翻译
   translate:function(lang){

@@ -53,8 +53,10 @@ function fmtTime(t){
 function chatsFrom(){
   var a=contacts.map(function(c){var l=(chats[c.id]||[]).filter(function(m){return m.by!=="sys"}).slice(-1)[0];return{id:c.id,name:nick(c),last:l?l.text:(c.sig||"New friend"),t:l?l.t:c.t,date:fmtTime(l?l.t:c.t),unread:0,avatar:c.avatar}});
   var b=groups.map(function(g){var ns=g.members.map(function(m){var c=cget(m);return c?nick(c):null}).filter(Boolean);return{id:g.id,group:true,name:g.name,last:ns.join(", ")||"No members",t:g.t,date:fmtTime(g.t),unread:0,avatar:g.avatar}});
-  return a.concat(b).sort(function(x,y){return y.t-x.t});
+  var pinOf=function(x){return(!x.group&&typeof chsGet==="function"&&chsGet(x.id).pin)?1:0};
+  return a.concat(b).sort(function(x,y){var px=pinOf(x),py=pinOf(y);return px!==py?py-px:y.t-x.t});
 }
+var PINI='<svg class="pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3-1-6z"/><path d="M12 13v7"/></svg>';
 var MUTEI='<svg class="mute" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.300 21a1.900 1.900 0 003.400 0"/><path d="M3 3l18 18"/></svg>';
 function renderList(){
   var q=$("#q").value.trim().toLowerCase(),el=$("#list");
@@ -62,10 +64,10 @@ function renderList(){
   var rows=chatsFrom().filter(function(c){return(tab==="chats"||(tab==="groups")===!!c.group)&&(!q||c.name.toLowerCase().indexOf(q)>-1||c.last.toLowerCase().indexOf(q)>-1)});
   el.innerHTML=rows.length?rows.map(function(c){
     var right=tab!=="friends"?'<span class="d">'+c.date+'</span>':'';
-    var dnd=typeof chsGet==="function"&&!c.group&&chsGet(c.id).dnd;
+    var dnd=typeof chsGet==="function"&&!c.group&&chsGet(c.id).dnd,pin=typeof chsGet==="function"&&!c.group&&chsGet(c.id).pin;
     var badge=tab==="chats"&&c.unread?'<span class="bd'+(dnd?' mute':'')+'">'+(c.unread>99?"99+":c.unread)+'</span>':'';
     return '<button class="item" data-id="'+c.id+'"'+(c.group?' data-g="1"':'')+'><div class="avatar">'+(c.avatar?'<img src="'+c.avatar+'">':(c.group?GROUPI:PERSON))+'</div>'+
-      '<div class="body"><div class="row"><span class="t">'+esc(c.name)+(dnd?MUTEI:'')+'</span>'+right+'</div><div class="row2"><div class="p">'+esc(c.last)+'</div>'+badge+'</div></div></button>';
+      '<div class="body"><div class="row"><span class="t">'+esc(c.name)+(pin?PINI:'')+(dnd?MUTEI:'')+'</span>'+right+'</div><div class="row2"><div class="p">'+esc(c.last)+'</div>'+badge+'</div></div></button>';
   }).join(""):'<div class="empty" style="margin-top:50px">'+(q?"没有找到":tab==="groups"?"还没有群聊<br>去 CONTACTS 点 New Group 创建":tab==="friends"?"还没有好友<br>去 CONTACTS 添加":"还没有聊天<br>去 CONTACTS 添加一个角色")+'</div>';
 }
 $("#tabs").onclick=function(e){

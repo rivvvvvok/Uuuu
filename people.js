@@ -146,7 +146,7 @@ function postHTML(p){
     '<button data-act="cmt" data-id="'+p.id+'">'+I.cmt+(p.cmts.length||"")+'</button>'+
     '<button data-act="fwd" data-id="'+p.id+'">'+I.fwd+(p.rps||"")+'</button></div>'+
     (p.likes.length?'<div class="lks">'+p.likes.slice(0,8).map(function(id){return '<span class="avatar">'+avh(who(id).avatar)+'</span>'}).join("")+(p.likes.length>8?'<span class="more">+'+(p.likes.length-8)+'</span>':'')+'</div>':'')+
-    (p.cmts.length?'<div class="cmts">'+p.cmts.map(function(c,i){return '<div data-pid="'+p.id+'" data-ci="'+i+'"'+(c.by!=="me"?' data-act="reply"':'')+'><span class="avatar">'+avh(who(c.by).avatar)+'</span>'+(c.re?'<span class="rarr">›</span><span class="avatar">'+avh(who(c.re.by).avatar)+'</span>':'')+'<span class="ct">'+esc(c.text)+'</span></div>'}).join("")+'</div>':'')+
+    (p.cmts.length?'<div class="cmts">'+p.cmts.map(function(c,i){return '<div data-pid="'+p.id+'" data-ci="'+i+'"'+(c.by!=="me"?' data-act="reply"':'')+'><b>'+esc(who(c.by).name)+'</b>'+(c.re?' 回复 <b>'+esc(who(c.re.by).name)+'</b>':'')+' '+esc(c.text)+'</div>'}).join("")+'</div>':'')+
     (cmtId===p.id?'<div class="cin"><input id="cIn" placeholder="'+(RT&&RT.pid===p.id&&p.cmts[RT.ci]?'回复 '+esc(who(p.cmts[RT.ci].by).name)+'…':'写评论…')+'" maxlength="200"><button data-act="send" data-id="'+p.id+'">Send</button></div>':'')+
     '</div>';
 }
