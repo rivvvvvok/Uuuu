@@ -392,10 +392,12 @@ function boxChips(attr,ids,sel){return ids.map(function(o){return '<button class
 function bxAv(){var c=QBV.to!=="All"?cget(QBV.to):null;return avh(c&&c.avatar)}
 function bxTitle(){var c=QBV.to!=="All"?cget(QBV.to):null;return c?"Ask "+nick(c)+" anything":"Ask me anything"}
 var BXSEND='<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',BXX='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+// 这个问题属于哪位 Char（你问它，或者它问你）
+function qchar(q){return q.to==="me"?q.from:q.to}
 function renderBox(){
-  QBOX=QBOX.filter(function(q){return cget(q.to)&&q.from==="me"});
+  QBOX=QBOX.filter(function(q){return q.to==="me"?!!cget(q.from):(cget(q.to)&&q.from==="me")});
   if(QBV.to!=="All"&&!cget(QBV.to))QBV.to="All";
-  var list=QBOX.filter(function(q){return QBV.to==="All"||q.to===QBV.to});
+  var list=QBOX.filter(function(q){return QBV.to==="All"||qchar(q)===QBV.to});
   var chips=boxChips("bf",[{id:"All",n:"All"}].concat(contacts.map(function(c){return{id:c.id,n:nick(c)}})),QBV.to);
   $("#pgBox").innerHTML=
     '<div class="bxs"><div class="bxs-top"><div class="bxs-who"><div class="avatar">'+avh(P.avatar)+'</div><b>Anonymous</b><span>now</span></div><button class="circle" id="bxBack" aria-label="Close">'+BXX+'</button></div>'+
@@ -404,9 +406,10 @@ function renderBox(){
     '<div class="bxs-bot"><button class="fchip'+(QAN?' on':'')+'" id="bxAnonT">Anonymous</button><button class="sendBtn" id="bxSend" aria-label="Send">'+BXSEND+'</button></div></div>'+
     '<div class="sgrp" style="margin-top:22px">Questions</div>'+
     (list.length?list.map(function(q){
-      return '<button class="item" data-qid="'+q.id+'" style="margin-top:8px;align-items:flex-start;padding:12px 14px"><div class="body"><div class="row"><span class="mtag">'+esc(q.anon?"Anonymous":relName("me"))+' → '+esc(relName(q.to))+'</span><span class="d">'+fmtTime(q.t)+'</span></div>'+
+      var toMe=q.to==="me";
+      return '<button class="item" data-qid="'+q.id+'" style="margin-top:8px;align-items:flex-start;padding:12px 14px"><div class="body"><div class="row"><span class="mtag">'+esc(toMe?relName(q.from)+" → You":(q.anon?"Anonymous":relName("me"))+" → "+relName(q.to))+'</span><span class="d">'+fmtTime(q.t)+'</span></div>'+
         '<div class="mmt" style="font-weight:700">'+esc(q.q)+'</div>'+
-        (q.a?'<div class="mmt" style="color:var(--sub);margin-top:6px">'+esc(relName(q.to))+'：'+esc(q.a)+'</div>':'<div class="p" style="margin-top:6px">Waiting for reply…</div>')+'</div></button>';
+        (q.a?'<div class="mmt" style="color:var(--sub);margin-top:6px">'+esc(toMe?"You":relName(q.to))+'：'+esc(q.a)+'</div>':'<div class="p" style="margin-top:6px">'+(toMe?"Tap to answer":"Waiting for reply…")+'</div>')+'</div></button>';
     }).join(""):'<div class="empty" style="margin-top:30px">No questions yet<br>Pick a Char above and ask something</div>');
   $("#bxQ").value=QDR;
 }
@@ -421,9 +424,11 @@ function bxSendQ(){
 }
 function openQ(id){
   var q=null;QBOX.forEach(function(x){if(x.id===id)q=x});if(!q)return;QOPEN=id;
-  $("#sheet").innerHTML='<div class="grab"></div><div class="sh"><button class="cn" id="bxClose">Close</button><span class="ttl">Question</span><span></span></div>'+
-    '<div class="card" style="margin-top:16px"><span class="mtag">'+esc(q.anon?"Anonymous":relName(q.from))+' → '+esc(relName(q.to))+'</span><div class="mmt" style="font-weight:700;display:block;-webkit-line-clamp:unset">'+esc(q.q)+'</div></div>'+
-    '<div class="card">'+(q.a?'<label>'+esc(relName(q.to))+' answered</label><div class="mmt" style="font-weight:600;display:block;-webkit-line-clamp:unset">'+esc(q.a)+'</div>':'<div class="mmt" style="color:var(--sub);display:block;-webkit-line-clamp:unset">Waiting for '+esc(relName(q.to))+' to reply…</div>')+'</div>'+
+  var toMe=q.to==="me";
+  $("#sheet").innerHTML='<div class="grab"></div><div class="sh"><button class="cn" id="bxClose">Close</button><span class="ttl">Question</span>'+(toMe?'<button class="go" id="bxSaveMy">Save</button>':'<span></span>')+'</div>'+
+    '<div class="card" style="margin-top:16px"><span class="mtag">'+esc(toMe?relName(q.from)+" → You":(q.anon?"Anonymous":relName(q.from))+" → "+relName(q.to))+'</span><div class="mmt" style="font-weight:700;display:block;-webkit-line-clamp:unset">'+esc(q.q)+'</div></div>'+
+    (toMe?'<div class="card"><label>Your answer</label><textarea class="tall" id="bxMy" maxlength="400" placeholder="Write your answer…">'+esc(q.a||"")+'</textarea></div>'
+         :'<div class="card">'+(q.a?'<label>'+esc(relName(q.to))+' answered</label><div class="mmt" style="font-weight:600;display:block;-webkit-line-clamp:unset">'+esc(q.a)+'</div>':'<div class="mmt" style="color:var(--sub);display:block;-webkit-line-clamp:unset">Waiting for '+esc(relName(q.to))+' to reply…</div>')+'</div>')+
     '<button class="ghost" id="bxDel">Delete Question</button>';
   $("#sheetWrap").hidden=false;
 }
@@ -440,6 +445,11 @@ $("#pgBox").addEventListener("input",function(e){if(e.target.id==="bxQ")QDR=e.ta
 $("#sheet").addEventListener("click",function(e){
   var t=e.target.closest("button");if(!t)return;
   if(t.id==="bxClose")closeSheet();
+  else if(t.id==="bxSaveMy"){
+    var my=($("#bxMy").value||"").trim();
+    QBOX.forEach(function(q){if(q.id===QOPEN){q.a=my;q.at=my?Date.now():0}});
+    saveBox();closeSheet();renderBox();toast(my?"Saved":"Answer cleared");
+  }
   else if(t.id==="bxDel"){
     if(!t.dataset.arm){t.dataset.arm="1";t.textContent="再点一次确认删除";t.style.color="#e5484d";return}
     QBOX=QBOX.filter(function(q){return q.id!==QOPEN});saveBox();closeSheet();renderBox();toast("已删除");

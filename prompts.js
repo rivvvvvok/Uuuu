@@ -46,6 +46,9 @@ window.PROMPTS={
     visionPostCut:120,           // 动态里每张图的描述，放进提示词时最多带多少字
     diaryMax:200,                // Char 自己写的 Mood Diary：要求 AI 写多少字以内（可以更短，长短看性格和事件）
     diaryCut:320,                // 日记的硬上限
+    askMax:40,                   // Char 在提问箱里问你的问题：要求 AI 写多少字以内
+    askCut:120,                  // 问题的硬上限
+    askMaxPending:2,             // 你还有几个它问的问题没回答时，它就不再问了
     visionMax:4,                 // 一次回复前，最多现场识别几张还没识别过的图片（取最新的）
     visionCut:200,               // 每张图的描述最多保留多少字（同时也会写进给识图模型的要求里）
     visionSide:768,              // 发给识图模型前，把图片缩到最长边多少像素（太大有些中转站会直接丢掉图片）
@@ -302,6 +305,17 @@ window.PROMPTS={
     return "Write "+name+"'s private mood diary entry for today ("+date+"), in the first person, as if jotting it in a notebook. Base it on your current situation, your mood, and what has happened lately between you and the user (recent chats, memories, anything you did today). Length: at most about "+L.diaryMax+" characters. It can be as short as a line or two when there is little to say, and longer only when something really happened; let your personality and the events decide. Plain text only: no title, no date line, no hashtags, no markdown. "+
       (recent&&recent.length?"Do not repeat or closely paraphrase these recent entries: "+recent.join(" | ")+". ":"")+
       "Write it in "+lang+". Output ONLY the entry text, nothing else.";
+  },
+  // Char 在匿名提问箱里向你提问：recent 是它之前问过的几个（避免重复）
+  boxAsk:function(name,lang,recent){
+    var L=PROMPTS.limits;
+    return "You are "+name+". Drop ONE question into the user's question box, the way a friend would on social media. It can be curious, playful, caring, nosy or random, whatever fits your personality and the current situation. One short sentence, at most about "+L.askMax+" characters, no greeting, no quotation marks. Base it on what you know about the user and what you have been talking about. "+
+      (recent&&recent.length?"Do not repeat these earlier questions: "+recent.join(" | ")+". ":"")+
+      "Write it in "+lang+". Output ONLY the question, nothing else.";
+  },
+  // 它之前在提问箱问过你、你已经回答的问题
+  askedQA:function(items){
+    return "[Question Box]\nYou recently asked the user in the question box, and they answered:\n"+items.map(function(x){return "- Q: "+x.q+" | A: "+x.a}).join("\n");
   },
   // 点气泡翻译
   translate:function(lang){

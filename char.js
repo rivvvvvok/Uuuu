@@ -240,7 +240,7 @@ function phSheet(k){
 // ---------- Chat Settings (per Char) ----------
 // getChatSettings(id): 供内置功能读取这位 Char 的聊天设置
 var CHS={};try{CHS=JSON.parse(store("chatset")||"{}")}catch(e){}
-var CHD={mem:150,bg:false,bgMin:30,bgAt:0,dnd:false,pin:false,dyOn:false,dyMin:1440,dyAt:0,apOn:false,apMin:180,apAt:0,apImg:0,asOn:false,asMin:60,asAt:0,life:false,charTz:"",userTz:"",charRegion:"",userRegion:"",voice:false,voiceId:"",charLang:"",trLang:"",trOpen:false,aware:false,outMin:1,outMax:5,thoughts:false,wbOff:[],blocked:false,reactOn:true,vtMe:true,vtChar:true,chBg:"",cot:false,busyOn:false,arMode:"busy",ar:{busy:["","",""],focus:["","",""],sleep:["","",""]},emoFreq:"mid",voiceFreq:"low",imgOn:true,ltm:false,ltmEvery:90,ltmCap:500,ltmAt:0};
+var CHD={mem:150,bg:false,bgMin:30,bgAt:0,dnd:false,pin:false,dyOn:false,dyMin:1440,dyAt:0,qaOn:false,qaMin:720,qaPct:50,qaAt:0,apOn:false,apMin:180,apAt:0,apImg:0,asOn:false,asMin:60,asAt:0,life:false,charTz:"",userTz:"",charRegion:"",userRegion:"",voice:false,voiceId:"",charLang:"",trLang:"",trOpen:false,aware:false,outMin:1,outMax:5,thoughts:false,wbOff:[],blocked:false,reactOn:true,vtMe:true,vtChar:true,chBg:"",cot:false,busyOn:false,arMode:"busy",ar:{busy:["","",""],focus:["","",""],sleep:["","",""]},emoFreq:"mid",voiceFreq:"low",imgOn:true,ltm:false,ltmEvery:90,ltmCap:500,ltmAt:0};
 function chsGet(id){var o=CHS[id]||(CHS[id]={});for(var k in CHD)if(o[k]===undefined)o[k]=(typeof CHD[k]==="object")?JSON.parse(JSON.stringify(CHD[k])):CHD[k];return o}
 function saveCHS(){try{localStorage.setItem("chatset",JSON.stringify(CHS));return true}catch(e){toast("存储空间不足");return false}}
 window.getChatSettings=function(id){return JSON.parse(JSON.stringify(chsGet(id)))};
@@ -261,6 +261,7 @@ function chsPrompt(id){
     r.push(PROMPTS.stickers(SD.stickers.slice(0,PROMPTS.limits.stickerNames).map(function(x,ix){return stName(x,ix)}),o.emoFreq));
   }
   if(o.dnd)r.push(PROMPTS.dnd());
+  try{var qaD=QBOX.filter(function(q){return q.from===id&&q.to==="me"&&q.a}).slice(0,3);if(qaD.length)r.push(PROMPTS.askedQA(qaD))}catch(e){}
   if(o.imgOn!==false&&imgOk())r.push(PROMPTS.sendImage());
   if(o.life){
     var trl=getTrail(id);
@@ -358,6 +359,7 @@ function renderChSet(){
     '<div class="sgrp">Auto Post</div><div class="card">'+chT("apOn","Post moments on their own","开启后，Char 隔一段时间会根据当前状态自己发一条动态：一两句话，像真人随手发的")+chI("apMin","Interval (minutes)","180",{num:1,sub:"计时按真实时间算：中途关掉 App 也不会重置，下次打开发现到点了就补发一条。App 关着的时候发不出来，想让它在后台也发，可以到 Settings 里打开 Keep Alive"})+chI("apImg","Image chance (%)","0",{num:1,sub:"发动态时附带一张生成图片的概率。0 = 从不；100 = 每条都配图。需要先在 Settings 里接好 Image Generation；生图失败时就只发文字"})+'</div>'+
     '<div class="sgrp">Auto Status</div><div class="card">'+chT("asOn","Set status on their own","开启后，Char 隔一段时间会自己更新一条限时状态：几个字，24 小时后消失")+chI("asMin","Interval (minutes)","60",{num:1,sub:"计时按真实时间算：中途关掉 App 也不会重置，下次打开发现到点了就补发一条。App 关着的时候发不出来，想让它在后台也发，可以到 Settings 里打开 Keep Alive"})+'</div>'+
     '<div class="sgrp">Mood Diary</div><div class="card">'+chT("dyOn","Write Mood Diary on their own","开启后，Char 会隔一段时间在情侣空间的 Mood Diary 里写一篇日记：长短看性格和最近发生的事，最多约 200 字，也可能只有一两句。选了谁做情侣空间对象，就能在 Couple Space → Mood Diary 里看到谁的日记")+chI("dyMin","Interval (minutes)","1440",{num:1,sub:"1440 就是每天一篇。计时按真实时间算，只有 App 开着时才会写，很久没打开的话，下次打开补写一篇"})+'</div>'+
+    '<div class="sgrp">Question Box</div><div class="card">'+chT("qaOn","Ask you questions","开启后，Char 会隔一段时间，按下面的几率在匿名提问箱里向你提一个问题。你在 Contacts → 提问箱 里回答它")+chI("qaMin","Check every (minutes)","720",{num:1,sub:"每隔这么多分钟，它会掷一次骰子，决定这次问不问"})+chI("qaPct","Chance each time (%)","50",{num:1,sub:"到点后，按这个几率真的提问。100 = 每次都问，0 = 从不问。你还有两个它问的问题没回答时，它不会再问"})+'</div>'+
     '<div class="sgrp">Life Trail</div><div class="card">'+chT("life","Life trail status","让 Char 拥有自己的生活轨迹和当前状态")+'</div>'+
     '<div class="sgrp">Time & Place</div><datalist id="tzList">'+tzs.map(function(z){return '<option value="'+z+'">'}).join("")+'</datalist><div class="card">'+
       chI("charTz","Char time zone","例如 Asia/Tokyo",{list:"tzList",tz:1})+chI("userTz","Your time zone","例如 America/New_York",{list:"tzList",tz:1})+
@@ -409,7 +411,7 @@ $("#pgChset").oninput=function(e){
   var o=chsGet(CUR),v=e.target.value;
   if(f==="charTz"||f==="userTz"){o[f]=v.trim();var n=$("#tzn_"+f);if(n)n.textContent=tzOk(o[f]||undefined)?tzNow(o[f]):"";saveCHS();return}
   if(e.target.type==="number"){var n2=parseInt(v,10);if(isNaN(n2))return;
-    var lim={ltmEvery:[10,1000],ltmCap:[50,3000],mem:[2,1000],bgMin:[1,1440],apMin:[1,10080],apImg:[0,100],asMin:[1,10080],dyMin:[1,43200],outMin:[1,20],outMax:[1,20]}[f]||[1,9999];
+    var lim={ltmEvery:[10,1000],ltmCap:[50,3000],mem:[2,1000],bgMin:[1,1440],apMin:[1,10080],apImg:[0,100],asMin:[1,10080],dyMin:[1,43200],qaMin:[1,43200],qaPct:[0,100],outMin:[1,20],outMax:[1,20]}[f]||[1,9999];
     o[f]=Math.max(lim[0],Math.min(lim[1],n2));saveCHS();return}
   o[f]=v.trim();saveCHS();
 };
@@ -487,14 +489,26 @@ function autoRun(c,kind){
   if(kind==="post"){
     var rec=posts.filter(function(p){return p.by===c.id&&p.text}).slice(0,3).map(function(p){return p.text});
     ask=PROMPTS.autoPost(nick(c),lang,rec);cut=L.autoPostCut;
+  }else if(kind==="ask"){
+    var pendQ=QBOX.filter(function(q){return q.from===c.id&&q.to==="me"&&!q.a}).length;
+    if(Math.random()*100>=Math.max(0,Math.min(100,parseFloat(o.qaPct)||0))||pendQ>=L.askMaxPending)return Promise.resolve(true); // 这次不问
+    var rq=QBOX.filter(function(q){return q.from===c.id&&q.to==="me"}).slice(0,4).map(function(q){return q.q});
+    ask=PROMPTS.boxAsk(nick(c),lang,rq);cut=L.askCut;
   }else if(kind==="diary"){
     var rd=charDiary(c.id).slice(0,3).map(function(x){return x.text});
     ask=PROMPTS.autoDiary(nick(c),ymd(new Date()),lang,rd);cut=L.diaryCut;
   }else{
     var cur=getStatus(c.id);ask=PROMPTS.autoStatus(nick(c),lang,cur&&cur.text);cut=L.autoStatusCut;
   }
-  return autoLLM(sys,ask,kind==="post"?"（演示）今天也要加油":kind==="diary"?"（演示）今天过得还行，有点想你。":"（演示）发呆中").then(function(t){
+  return autoLLM(sys,ask,kind==="post"?"（演示）今天也要加油":kind==="diary"?"（演示）今天过得还行，有点想你。":kind==="ask"?"（演示）你今天吃了什么？":"（演示）发呆中").then(function(t){
     t=autoClean(t,cut,kind==="diary");if(!t)throw new Error("空回复");
+    if(kind==="ask"){
+      QBOX.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),to:"me",from:c.id,anon:false,q:t,a:"",t:Date.now(),at:0});
+      saveBox();
+      if(!document.hidden)toast(nick(c)+" asked you a question");
+      var pbx=$("#pgBox");if(pbx&&!pbx.hidden)renderBox();
+      return true;
+    }
     if(kind==="diary"){
       charDiary(c.id).unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,4),date:ymd(new Date()),text:t,t:Date.now()});
       if(!saveCP())throw new Error("存储空间不足");
@@ -516,7 +530,7 @@ function autoRun(c,kind){
 function boxDue(now){
   var hit=null;
   QBOX.forEach(function(q){
-    if(q.a||hit)return;
+    if(q.a||hit||q.to==="me")return;
     if(!q.due){q.due=now+boxDelay();saveBox();return} // 旧的没回答的问题：补一个随机时间
     if(q.due<=now&&cget(q.to))hit=q;
   });
@@ -548,10 +562,12 @@ function autoTick(){
     if(o.asOn&&!o.asAt){o.asAt=now;saveCHS()}
     if(o.bg&&!o.bgAt){o.bgAt=now;saveCHS()}
     if(o.dyOn&&!o.dyAt){o.dyAt=now;saveCHS()}
+    if(o.qaOn&&!o.qaAt){o.qaAt=now;saveCHS()}
     if(o.apOn&&now-(o.apAt||0)>=Math.max(1,parseInt(o.apMin)||180)*60000){job={c:c,k:"post"};return true}
     if(o.asOn&&now-(o.asAt||0)>=Math.max(1,parseInt(o.asMin)||60)*60000){job={c:c,k:"status"};return true}
     if(o.bg&&now-(o.bgAt||0)>=Math.max(1,parseInt(o.bgMin)||30)*60000){job={c:c,k:"chat"};return true}
     if(o.dyOn&&now-(o.dyAt||0)>=Math.max(1,parseInt(o.dyMin)||1440)*60000){job={c:c,k:"diary"};return true}
+    if(o.qaOn&&now-(o.qaAt||0)>=Math.max(1,parseInt(o.qaMin)||720)*60000){job={c:c,k:"ask"};return true}
     return false;
   });
   if(!job){
@@ -572,7 +588,7 @@ function autoTick(){
     return;
   }
   AUTO.busy=true;
-  var o=chsGet(job.c.id),KM={post:["apAt","apMin",180],status:["asAt","asMin",60],diary:["dyAt","dyMin",1440]}[job.k],key=KM[0],gap=Math.max(1,parseInt(o[KM[1]])||KM[2])*60000;
+  var o=chsGet(job.c.id),KM={post:["apAt","apMin",180],status:["asAt","asMin",60],diary:["dyAt","dyMin",1440],ask:["qaAt","qaMin",720]}[job.k],key=KM[0],gap=Math.max(1,parseInt(o[KM[1]])||KM[2])*60000;
   autoRun(job.c,job.k).then(function(){o[key]=Date.now()})
     .catch(function(){o[key]=Date.now()-Math.max(0,gap-5*60000)}) // 失败了就 5 分钟后再试
     .then(function(){AUTO.busy=false;saveCHS()});
@@ -696,6 +712,7 @@ setTimeout(intTick,7000);
 // ---------- 聊天列表：长按某个 Char，置顶 / 免打扰 ----------
 function openListMenu(id){
   var c=cget(id);if(!c)return;var o=chsGet(id);
+  try{getSelection().removeAllRanges()}catch(e){}
   $("#sheet").innerHTML='<div class="grab"></div><div class="sh"><button class="cn" id="lpClose">Close</button><span class="ttl">'+esc(nick(c))+'</span><span></span></div>'+
     '<button class="pillbtn" id="lpPin" data-id="'+id+'" style="margin-top:16px">'+(o.pin?"Unpin from top":"Pin to top")+'</button>'+
     '<button class="pillbtn" id="lpDnd" data-id="'+id+'">'+(o.dnd?"Turn off Do Not Disturb":"Do Not Disturb")+'</button>';

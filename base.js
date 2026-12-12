@@ -56,8 +56,8 @@ function chatsFrom(){
   var pinOf=function(x){return(!x.group&&typeof chsGet==="function"&&chsGet(x.id).pin)?1:0};
   return a.concat(b).sort(function(x,y){var px=pinOf(x),py=pinOf(y);return px!==py?py-px:y.t-x.t});
 }
-var PINI='<svg class="pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3-1-6z"/><path d="M12 13v7"/></svg>';
-var MUTEI='<svg class="mute" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.300 21a1.900 1.900 0 003.400 0"/><path d="M3 3l18 18"/></svg>';
+var PINI='<svg class="pin" viewBox="0 0 24 24"><path d="M6 4h12"/><path d="M12 20V9"/><path d="M7.500 13.500L12 9l4.500 4.500"/></svg>';
+var MUTEI='<svg class="mute" viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 019.500 4a8 8 0 1010.500 10.500z"/></svg>';
 function renderList(){
   var q=$("#q").value.trim().toLowerCase(),el=$("#list");
   if(tab==="friends"){renderFriends(q);return}
