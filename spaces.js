@@ -387,6 +387,8 @@ function renderProfile(){
   var ci=$("#pgProfile #cIn");if(ci)ci.focus();
 }
 $("#pgProfile").onclick=function(e){
+  var po=e.target.closest(".post");
+  if(po&&!e.target.closest("[data-act],button,img,input,textarea,.cmts,.rpq,.lks")){openPost(po.dataset.post,"profile");return}
   var b=e.target.closest("button,[data-act=reply]");if(!b)return;
   if(b.id==="pfBack"){go("contacts");return}
   if(b.id==="pfEdit"){openForm(PVid);return}

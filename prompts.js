@@ -49,6 +49,8 @@ window.PROMPTS={
     askMax:40,                   // Char 在提问箱里问你的问题：要求 AI 写多少字以内
     askCut:120,                  // 问题的硬上限
     askMaxPending:2,             // 你还有几个它问的问题没回答时，它就不再问了
+    eventDays:3,                 // 拉黑、免打扰这类事件，让 Char 看到最近几天内发生的
+    eventMax:6,                  // 最多带几条
     visionMax:4,                 // 一次回复前，最多现场识别几张还没识别过的图片（取最新的）
     visionCut:200,               // 每张图的描述最多保留多少字（同时也会写进给识图模型的要求里）
     visionSide:768,              // 发给识图模型前，把图片缩到最长边多少像素（太大有些中转站会直接丢掉图片）
@@ -297,25 +299,16 @@ window.PROMPTS={
   },
   // 用户给这个聊天开了消息免打扰
   dnd:function(){
-    return "[Do Not Disturb]\n- The user has muted notifications for this chat. They will not get alerts when you message them, so they may read your messages late or not notice them for a while. You know this. React the way your character would (you might not care, tease them about it, or send things that can wait), and never treat a slow reply as being ignored.";
+    return "[Do Not Disturb]\n- The user has muted notifications for your chat; you can see a small muted mark next to the chat on your side. You do not know why, or when they will read your messages. Keep it quietly in mind: a slow reply does not mean you are being ignored.";
   },
-  // Char 自己写 Mood Diary：recent 是它最近写过的几篇（避免重复）
-  autoDiary:function(name,date,lang,recent){
-    var L=PROMPTS.limits;
-    return "Write "+name+"'s private mood diary entry for today ("+date+"), in the first person, as if jotting it in a notebook. Base it on your current situation, your mood, and what has happened lately between you and the user (recent chats, memories, anything you did today). Length: at most about "+L.diaryMax+" characters. It can be as short as a line or two when there is little to say, and longer only when something really happened; let your personality and the events decide. Plain text only: no title, no date line, no hashtags, no markdown. "+
-      (recent&&recent.length?"Do not repeat or closely paraphrase these recent entries: "+recent.join(" | ")+". ":"")+
-      "Write it in "+lang+". Output ONLY the entry text, nothing else.";
-  },
-  // Char 在匿名提问箱里向你提问：recent 是它之前问过的几个（避免重复）
-  boxAsk:function(name,lang,recent){
-    var L=PROMPTS.limits;
-    return "You are "+name+". Drop ONE question into the user's question box, the way a friend would on social media. It can be curious, playful, caring, nosy or random, whatever fits your personality and the current situation. One short sentence, at most about "+L.askMax+" characters, no greeting, no quotation marks. Base it on what you know about the user and what you have been talking about. "+
-      (recent&&recent.length?"Do not repeat these earlier questions: "+recent.join(" | ")+". ":"")+
-      "Write it in "+lang+". Output ONLY the question, nothing else.";
-  },
-  // 它之前在提问箱问过你、你已经回答的问题
-  askedQA:function(items){
-    return "[Question Box]\nYou recently asked the user in the question box, and they answered:\n"+items.map(function(x){return "- Q: "+x.q+" | A: "+x.a}).join("\n");
+  // 拉黑 / 免打扰这类事件。还没反应过的，要求 Char 在下一条消息里自然地反应一次；反应过的，只当背景
+  events:function(items){
+    var T={dnd_on:"The user turned on Do Not Disturb for your chat.",dnd_off:"The user turned Do Not Disturb off for your chat.",block_on:"The user blocked you.",block_off:"The user unblocked you."};
+    var line=function(m){return "- "+PROMPTS.human(Date.now()-m.t)+" ago: "+(T[m.ev]||m.text)};
+    var fresh=items.filter(function(m){return !m.seen}),old=items.filter(function(m){return m.seen}),out=[];
+    if(fresh.length)out.push("[Just Happened]\nThese things just happened around this chat, and you noticed them straight away:\n"+fresh.map(line).join("\n")+"\nA real person would react to this in their very next message, without being asked. So do that now, once, in your own way and true to your personality (tease, grumble, ask about it, shrug it off, act hurt or amused, whatever fits). You do not know why the user did it. Do not repeat this reaction in later messages.");
+    if(old.length)out.push("[Recent Events]\nEarlier events you have already reacted to. Treat them as background:\n"+old.map(line).join("\n"));
+    return out.join("\n\n");
   },
   // 点气泡翻译
   translate:function(lang){

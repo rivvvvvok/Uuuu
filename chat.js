@@ -84,8 +84,8 @@ function renderChat(keep){
   sc.innerHTML=h;sc.scrollTop=keep?top:sc.scrollHeight;try{heartDot()}catch(e){}
 }
 function lastReal(l){for(var i=l.length-1;i>=0;i--)if(l[i].by!=="sys")return l[i];return null}
-function sysNote(id,text){
-  var l=msgs(id);l.push({id:Date.now().toString(36)+"s",by:"sys",text:text,t:Date.now()});saveChats();
+function sysNote(id,text,ev){
+  var l=msgs(id),m={id:Date.now().toString(36)+"s",by:"sys",text:text,t:Date.now()};if(ev)m.ev=ev;l.push(m);saveChats();
   if(CUR===id&&!$("#pgChat").hidden)renderChat(true);
 }
 function updateSend(){
@@ -125,6 +125,7 @@ function buildSystem(c,list){
   try{chsPrompt(c.id).forEach(function(x){ex.push(x)})}catch(e){}
   ex.push(PROMPTS.now());
   try{var gi=gapInfo(list),gx=gi&&PROMPTS.gapNote(gi.ms,gi.since);if(gx)ex.push(gx)}catch(e){}
+  try{var evs=list.filter(function(m){return m.by==="sys"&&m.ev&&Date.now()-m.t<PROMPTS.limits.eventDays*86400000}).slice(-PROMPTS.limits.eventMax);if(evs.length)ex.push(PROMPTS.events(evs))}catch(e){}
   ex.push((window.CONFIG&&CONFIG.prompts&&CONFIG.prompts.style)||PROMPTS.style);
   return s+"\n\n"+ex.join("\n\n");
 }
@@ -293,7 +294,8 @@ function getReply(opts){
     }
     parts=parts.length?parts:["…"];var trs=[];
     parts=parts.map(function(x,i){var k=x.split(/\s*(?:\|\|\||｜｜｜)\s*/);if(k.length>1){trs[i]=k.slice(1).join(" ").trim();return k[0].trim()||"…"}return x});
-    PTR[id]=trs;RB[id]=rb;if(hasX)applyXfer(id,dec||"accept",rb);reveal(id,parts,0);
+    PTR[id]=trs;RB[id]=rb;msgs(id).forEach(function(m){if(m.by==="sys"&&m.ev&&!m.seen)m.seen=1}); // Char 这次回复里已经有机会反应了，下次起这些事件只当背景
+    if(hasX)applyXfer(id,dec||"accept",rb);reveal(id,parts,0);
   }).catch(function(e){busy=false;BGF[id]=null;if(CUR===id){renderChat(true);updateSend()}if(!opts.quiet)toast(String(e.message||e).slice(0,90),4500);return false});
 }
 function reveal(id,parts,i){
@@ -364,14 +366,15 @@ $("#actSheet").onclick=function(e){
 // ---------- 页面切换 ----------
 function go(p){
   document.documentElement.classList.toggle("inchat",p==="chat");
-  document.querySelectorAll("#nav button").forEach(function(x){x.classList.toggle("on",x.dataset.p===(p==="add"||p==="grp"||p==="profile"||p==="box"?"contacts":p==="set"||p==="world"||p==="chat"||p==="chset"||p==="trail"||p==="fc"||p==="ph"?"chats":p==="couple"||p==="saved"||p==="wallet"||p==="album"||p==="rel"||p==="mem"?"me":p))});
-  ["chats","me","contacts","moments","add","set","grp","couple","saved","wallet","profile","world","album","rel","mem","box","fc","ph","chat","chset","trail"].forEach(function(k){$("#pg"+k[0].toUpperCase()+k.slice(1)).hidden=k!==p});
-  $("#nav").hidden=p==="add"||p==="set"||p==="grp"||p==="couple"||p==="saved"||p==="wallet"||p==="profile"||p==="world"||p==="album"||p==="rel"||p==="mem"||p==="box"||p==="chat"||p==="chset"||p==="trail"||p==="fc"||p==="ph";$("#cnav").hidden=p!=="couple";
+  document.querySelectorAll("#nav button").forEach(function(x){x.classList.toggle("on",x.dataset.p===(p==="add"||p==="grp"||p==="profile"||p==="box"?"contacts":p==="post"?"moments":p==="set"||p==="world"||p==="chat"||p==="chset"||p==="trail"||p==="fc"||p==="ph"?"chats":p==="couple"||p==="saved"||p==="wallet"||p==="album"||p==="rel"||p==="mem"?"me":p))});
+  ["chats","me","contacts","moments","add","set","grp","couple","saved","wallet","profile","world","album","rel","mem","box","fc","ph","post","chat","chset","trail"].forEach(function(k){$("#pg"+k[0].toUpperCase()+k.slice(1)).hidden=k!==p});
+  $("#nav").hidden=p==="add"||p==="set"||p==="grp"||p==="couple"||p==="saved"||p==="wallet"||p==="profile"||p==="world"||p==="album"||p==="rel"||p==="mem"||p==="box"||p==="chat"||p==="chset"||p==="trail"||p==="fc"||p==="ph"||p==="post";$("#cnav").hidden=p!=="couple";
   if(p==="set")renderSettings();
   if(p==="chset")renderChSet();
   if(p==="trail")renderTrail();
   if(p==="fc")renderFc();
   if(p==="ph")renderPh();
+  if(p==="post")renderPostPage();
   if(p==="world")renderWorld();
   if(p==="album")renderAlbum();
   if(p==="rel")renderRel();

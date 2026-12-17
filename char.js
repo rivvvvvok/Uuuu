@@ -382,8 +382,8 @@ $("#pgChset").onclick=function(e){
   if(b.id==="chsBack"){go("chat");applyChatBg();renderChat(true);updateSend();return}
   if(b.dataset.sg){var pk=b.parentNode.dataset.sgk;o[pk]=b.dataset.sg;[].forEach.call(b.parentNode.children,function(x){x.classList.toggle("on",x===b)});saveCHS();return}
   if(b.dataset.bm){o.arMode=b.dataset.bm;saveCHS();$("#arBox").innerHTML=arHTML();return}
-  if(b.dataset.ct){var k=b.dataset.ct;o[k]=!o[k];if((k==="apOn"||k==="asOn")&&o[k])o[k==="apOn"?"apAt":"asAt"]=Date.now();b.querySelector(".sw").classList.toggle("on",o[k]);saveCHS();if(k==="dnd"){var dc=cget(CUR),dn=dc?nick(dc):"Char";sysNote(CUR,o[k]?"You turned on Do Not Disturb for "+dn:"You turned off Do Not Disturb for "+dn);toast(o[k]?"Do Not Disturb on":"Do Not Disturb off")}
-    if(k==="blocked"){var bc=cget(CUR),bn=bc?nick(bc):"Char";sysNote(CUR,o[k]?"You blocked "+bn:"You unblocked "+bn);toast(o[k]?"Blocked":"Unblocked")}return}
+  if(b.dataset.ct){var k=b.dataset.ct;o[k]=!o[k];if((k==="apOn"||k==="asOn")&&o[k])o[k==="apOn"?"apAt":"asAt"]=Date.now();b.querySelector(".sw").classList.toggle("on",o[k]);saveCHS();if(k==="dnd"){var dc=cget(CUR),dn=dc?nick(dc):"Char";sysNote(CUR,o[k]?"You turned on Do Not Disturb for "+dn:"You turned off Do Not Disturb for "+dn,o[k]?"dnd_on":"dnd_off");toast(o[k]?"Do Not Disturb on":"Do Not Disturb off")}
+    if(k==="blocked"){var bc=cget(CUR),bn=bc?nick(bc):"Char";sysNote(CUR,o[k]?"You blocked "+bn:"You unblocked "+bn,o[k]?"block_on":"block_off");toast(o[k]?"Blocked":"Unblocked")}return}
   if(b.dataset.wb){
     var id=b.dataset.wb,x=null;WB.items.forEach(function(i){if(i.id===id)x=i});if(!x)return;
     var on;
@@ -689,6 +689,7 @@ function intRun(it){
   });
 }
 function refreshMoments(){
+  try{refreshPostPage()}catch(e){}
   if(typeof cmtId!=="undefined"&&cmtId)return; // 你正在写评论时不刷新，免得输入被清掉
   var m=$("#pgMoments");if(m&&!m.hidden)renderMoments();
   var pf=$("#pgProfile");if(pf&&!pf.hidden)renderProfile();
@@ -724,7 +725,7 @@ $("#sheet").addEventListener("click",function(e){
   if(t.id==="lpPin"||t.id==="lpDnd"){
     var id=t.dataset.id,o=chsGet(id),k=t.id==="lpPin"?"pin":"dnd";
     o[k]=!o[k];saveCHS();
-    if(k==="dnd"){var c=cget(id);sysNote(id,o.dnd?"You turned on Do Not Disturb for "+(c?nick(c):"Char"):"You turned off Do Not Disturb for "+(c?nick(c):"Char"))}
+    if(k==="dnd"){var c=cget(id);sysNote(id,o.dnd?"You turned on Do Not Disturb for "+(c?nick(c):"Char"):"You turned off Do Not Disturb for "+(c?nick(c):"Char"),o.dnd?"dnd_on":"dnd_off")}
     closeSheet();renderList();toast(k==="pin"?(o.pin?"Pinned to top":"Unpinned"):(o.dnd?"Do Not Disturb on":"Do Not Disturb off"));
   }
 });
