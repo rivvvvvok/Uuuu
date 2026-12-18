@@ -136,7 +136,7 @@ function postHTML(p){
   if(p.mention&&p.mention.length)meta.push("@"+esc(names(p.mention).replace(/, /g," @")));
   if(p.vis==="Only me")meta.push("Only me");
   var n=p.imgs?p.imgs.length:0;
-  return '<div class="post" data-post="'+p.id+'"><div class="ph"><div class="avatar">'+avh(a.avatar)+'</div><div><div class="pn">'+esc(a.name)+'</div><div class="pt">'+ago(p.t)+'</div></div>'+
+  return '<div class="post"><div class="ph"><div class="avatar">'+avh(a.avatar)+'</div><div><div class="pn">'+esc(a.name)+'</div><div class="pt">'+ago(p.t)+'</div></div>'+
     '<button class="pmore'+(armId===p.id?' arm':'')+'" data-act="del" data-id="'+p.id+'">'+(armId===p.id?'Delete':I.dots)+'</button></div>'+
     (p.text?'<div class="ptx">'+esc(p.text)+'</div>':'')+
     (p.rp?'<div class="rpq"><div class="rph"><div class="avatar">'+avh(who(p.rp.by).avatar)+'</div><b>'+esc(who(p.rp.by).name)+'</b></div>'+(p.rp.text?'<div class="rpt">'+esc(p.rp.text)+'</div>':'')+(p.rp.img?'<img class="rpi" src="'+p.rp.img+'">':'')+'</div>':'')+
@@ -160,8 +160,6 @@ function renderMoments(){
   var ci=$("#pgMoments #cIn");if(ci)ci.focus();
 }
 $("#pgMoments").onclick=function(e){
-  var po=e.target.closest(".post");
-  if(po&&!e.target.closest("[data-act],button,img,input,textarea,.cmts,.rpq,.lks")){openPost(po.dataset.post,"moments");return}
   var b=e.target.closest("[data-act]");if(!b)return;
   var act=b.dataset.act,id=b.dataset.id,p=null;posts.forEach(function(x){if(x.id===id)p=x});
   if(act!=="del")armId=null;
@@ -249,7 +247,7 @@ $("#sheet").addEventListener("click",function(e){
     p.rps=(p.rps||0)+1;posts.unshift(o);
     if(!savePosts()){posts.shift();p.rps--;return}
     try{window.intOnMyPost(o)}catch(e){}
-    FW=null;closeSheet();momTab="posts";renderMoments();refreshPostPage();var pf=$("#pgProfile");if(pf&&!pf.hidden)renderProfile();toast("已转发");
+    FW=null;closeSheet();momTab="posts";renderMoments();var pf=$("#pgProfile");if(pf&&!pf.hidden)renderProfile();toast("已转发");
   }
 });
 
@@ -270,7 +268,7 @@ $("#sheet").addEventListener("click",function(e){
   if(t.id==="cmDel"&&CMT){
     var p=null;posts.forEach(function(x){if(x.id===CMT.pid)p=x});
     if(p){p.cmts.splice(CMT.ci,1);savePosts()}
-    CMT=null;closeSheet();renderMoments();refreshPostPage();var pf=$("#pgProfile");if(pf&&!pf.hidden)renderProfile();toast("已删除评论");
+    CMT=null;closeSheet();renderMoments();var pf=$("#pgProfile");if(pf&&!pf.hidden)renderProfile();toast("已删除评论");
   }
 });
 (function(){
@@ -283,33 +281,3 @@ $("#sheet").addEventListener("click",function(e){
   document.addEventListener("contextmenu",function(e){var d=sel(e);if(d){e.preventDefault();openCmtMenu(d.dataset.pid,+d.dataset.ci)}});
 })();
 
-
-// ---------- 动态详情页：点进某一条动态，看这一条的完整页面 ----------
-var POSTID="",POSTFROM="moments";
-function openPost(id,from){POSTID=id;POSTFROM=from||"moments";RT=null;go("post")}
-function refreshPostPage(){var pp=$("#pgPost");if(pp&&!pp.hidden)renderPostPage()}
-function renderPostPage(){
-  var p=null;posts.forEach(function(x){if(x.id===POSTID)p=x});
-  if(!p){go(POSTFROM==="profile"?"profile":"moments");return}
-  cmtId=p.id; // 详情页里评论框一直开着
-  $("#pgPost").innerHTML='<div class="sTitle"><button class="circle" id="ppBack" aria-label="返回">'+BACK+'</button><h1>Post</h1></div><div style="margin-top:16px">'+postHTML(p)+'</div>';
-}
-$("#pgPost").onclick=function(e){
-  if(e.target.closest("#ppBack")){go(POSTFROM==="profile"?"profile":"moments");return}
-  var b=e.target.closest("[data-act]");if(!b)return;
-  var act=b.dataset.act,id=b.dataset.id,p=null;posts.forEach(function(x){if(x.id===id)p=x});
-  if(act!=="del")armId=null;
-  if(act==="reply"){if(Date.now()-(window.__cmtLP||0)<800)return;RT={pid:b.dataset.pid,ci:+b.dataset.ci};cmtId=RT.pid;renderPostPage();return}
-  if(act==="like"&&p){var i=p.likes.indexOf("me");if(i>-1)p.likes.splice(i,1);else p.likes.push("me");savePosts()}
-  else if(act==="fwd"){if(p)openFwd(p);return}
-  else if(act==="send"&&p){
-    var v=$("#cIn");if(v&&v.value.trim()){
-      var c={by:"me",text:v.value.trim(),t:Date.now()};if(RT&&RT.pid===p.id)c.re=p.cmts[RT.ci]?{by:p.cmts[RT.ci].by}:undefined;
-      p.cmts.push(c);RT=null;savePosts();
-      try{if(window.intOnMyComment)intOnMyComment(p,c)}catch(er){}
-    }
-  }
-  else if(act==="del"){if(armId===id){delPost(id);armId=null;go(POSTFROM==="profile"?"profile":"moments");return}else armId=id}
-  renderPostPage();
-};
-$("#pgPost").onkeydown=function(e){if(e.key==="Enter"&&e.target.id==="cIn"){var b=document.querySelector("#pgPost [data-act=send]");if(b)b.click()}};

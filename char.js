@@ -689,7 +689,6 @@ function intRun(it){
   });
 }
 function refreshMoments(){
-  try{refreshPostPage()}catch(e){}
   if(typeof cmtId!=="undefined"&&cmtId)return; // 你正在写评论时不刷新，免得输入被清掉
   var m=$("#pgMoments");if(m&&!m.hidden)renderMoments();
   var pf=$("#pgProfile");if(pf&&!pf.hidden)renderProfile();

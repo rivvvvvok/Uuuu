@@ -366,15 +366,14 @@ $("#actSheet").onclick=function(e){
 // ---------- 页面切换 ----------
 function go(p){
   document.documentElement.classList.toggle("inchat",p==="chat");
-  document.querySelectorAll("#nav button").forEach(function(x){x.classList.toggle("on",x.dataset.p===(p==="add"||p==="grp"||p==="profile"||p==="box"?"contacts":p==="post"?"moments":p==="set"||p==="world"||p==="chat"||p==="chset"||p==="trail"||p==="fc"||p==="ph"?"chats":p==="couple"||p==="saved"||p==="wallet"||p==="album"||p==="rel"||p==="mem"?"me":p))});
-  ["chats","me","contacts","moments","add","set","grp","couple","saved","wallet","profile","world","album","rel","mem","box","fc","ph","post","chat","chset","trail"].forEach(function(k){$("#pg"+k[0].toUpperCase()+k.slice(1)).hidden=k!==p});
-  $("#nav").hidden=p==="add"||p==="set"||p==="grp"||p==="couple"||p==="saved"||p==="wallet"||p==="profile"||p==="world"||p==="album"||p==="rel"||p==="mem"||p==="box"||p==="chat"||p==="chset"||p==="trail"||p==="fc"||p==="ph"||p==="post";$("#cnav").hidden=p!=="couple";
+  document.querySelectorAll("#nav button").forEach(function(x){x.classList.toggle("on",x.dataset.p===(p==="add"||p==="grp"||p==="profile"||p==="box"?"contacts":p==="set"||p==="world"||p==="chat"||p==="chset"||p==="trail"||p==="fc"||p==="ph"?"chats":p==="couple"||p==="saved"||p==="wallet"||p==="album"||p==="rel"||p==="mem"?"me":p))});
+  ["chats","me","contacts","moments","add","set","grp","couple","saved","wallet","profile","world","album","rel","mem","box","fc","ph","chat","chset","trail"].forEach(function(k){$("#pg"+k[0].toUpperCase()+k.slice(1)).hidden=k!==p});
+  $("#nav").hidden=p==="add"||p==="set"||p==="grp"||p==="couple"||p==="saved"||p==="wallet"||p==="profile"||p==="world"||p==="album"||p==="rel"||p==="mem"||p==="box"||p==="chat"||p==="chset"||p==="trail"||p==="fc"||p==="ph";$("#cnav").hidden=p!=="couple";
   if(p==="set")renderSettings();
   if(p==="chset")renderChSet();
   if(p==="trail")renderTrail();
   if(p==="fc")renderFc();
   if(p==="ph")renderPh();
-  if(p==="post")renderPostPage();
   if(p==="world")renderWorld();
   if(p==="album")renderAlbum();
   if(p==="rel")renderRel();
